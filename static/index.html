@@ -1,0 +1,2634 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Introvert</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Crect x='1.5' y='1.5' width='21' height='21' rx='6.5' fill='%2309090b' stroke='rgba(255,255,255,0.28)' stroke-width='1.5'/%3E%3Cpath d='M14.8 7.1A5.6 5.6 0 1 0 17 15.2a4.6 4.6 0 1 1-2.2-8.1Z' fill='%23fafafa'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: rgba(255, 255, 255, 0.035);
+      --surface-2: rgba(255, 255, 255, 0.06);
+      --surface-hover: rgba(255, 255, 255, 0.09);
+      --glass: rgba(14, 14, 18, 0.82);
+      --border: rgba(255, 255, 255, 0.085);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --text: #fafafa;
+      --muted: #a1a1aa;
+      --dim: #71717a;
+      --accent: #f4f4f5;
+      --accent-ink: #09090b;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --radius: 14px;
+      --font: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+        radial-gradient(60rem 36rem at 14% -8%, rgba(255, 255, 255, 0.06), transparent 60%),
+        radial-gradient(46rem 32rem at 86% 6%, rgba(161, 161, 170, 0.045), transparent 60%);
+      background-size: 48px 48px, 48px 48px, auto, auto;
+      -webkit-mask-image: radial-gradient(ellipse 90% 75% at 50% 15%, #000 35%, transparent 100%);
+      mask-image: radial-gradient(ellipse 90% 75% at 50% 15%, #000 35%, transparent 100%);
+    }
+
+    /* Reading / Scroll progress bar + Top loading bar */
+    #progressBar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2px;
+      width: 0%;
+      background: var(--text);
+      z-index: 120;
+      pointer-events: none;
+      transition: width 0.08s linear;
+    }
+    #topLoader {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2px;
+      width: 100%;
+      z-index: 130;
+      pointer-events: none;
+      opacity: 0;
+      overflow: hidden;
+      transition: opacity 0.2s ease;
+    }
+    #topLoader.active { opacity: 1; }
+    #topLoader::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 40%;
+      background: linear-gradient(90deg, transparent, #fff, transparent);
+      animation: loaderSlide 0.95s ease-in-out infinite;
+    }
+    @keyframes loaderSlide { from { transform: translateX(-120%); } to { transform: translateX(280%); } }
+    .loading-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 44px 16px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .spinner {
+      width: 24px;
+      height: 24px;
+      border-radius: 99px;
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      border-top-color: #fafafa;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .brand-mark {
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+      display: block;
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 10px;
+      z-index: 40;
+      max-width: 1360px;
+      margin: 10px auto 0;
+      padding: 0 14px;
+    }
+    .nav-shell {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 10px 8px 16px;
+      background: var(--glass);
+      backdrop-filter: blur(22px) saturate(140%);
+      -webkit-backdrop-filter: blur(22px) saturate(140%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      flex-wrap: wrap;
+    }
+    .brand {
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: -0.03em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      cursor: pointer;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 99px;
+      background: var(--text);
+      box-shadow: 0 0 12px rgba(255, 255, 255, 0.45);
+    }
+    .tabs {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      flex: 1;
+      min-width: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab-pill {
+      position: absolute;
+      height: 32px;
+      top: 50%;
+      transform: translateY(-50%);
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.11);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      pointer-events: none;
+      transition: left 0.28s cubic-bezier(0.22, 1, 0.36, 1), width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .tab {
+      position: relative;
+      z-index: 1;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: transparent;
+      border: 0;
+      color: var(--muted);
+      padding: 7px 11px;
+      border-radius: 9px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.18s ease;
+    }
+    .tab svg, .chip svg, .btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+    .tab:hover { color: var(--text); }
+    .tab.active { color: var(--text); font-weight: 600; }
+
+    /* Explicit small source logo & flags (NEVER stretched!) */
+    .src-logo {
+      width: 13px !important;
+      height: 13px !important;
+      min-width: 13px;
+      min-height: 13px;
+      max-width: 13px;
+      max-height: 13px;
+      border-radius: 3px;
+      object-fit: cover;
+      flex-shrink: 0;
+      display: inline-block;
+    }
+    .flag-svg {
+      width: 14px;
+      height: 10px;
+      border-radius: 2px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      flex-shrink: 0;
+      display: inline-block;
+    }
+
+    .search-wrap { display: flex; align-items: center; gap: 6px; min-width: 200px; flex-shrink: 0; }
+    .search-input {
+      flex: 1;
+      min-width: 0;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font: inherit;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.18s ease, background 0.18s ease;
+    }
+    .search-input::placeholder { color: var(--dim); }
+    .search-input:focus { border-color: var(--border-strong); background: rgba(255, 255, 255, 0.07); }
+
+    select.ctrl {
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #141418;
+      color: var(--text);
+      font: inherit;
+      font-size: 12px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 13px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+    }
+    .btn:hover:not(:disabled) { background: var(--surface-hover); border-color: var(--border-strong); }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.38; cursor: not-allowed; }
+    .btn-sm { height: 29px; padding: 0 10px; font-size: 12px; border-radius: 8px; }
+    .btn-primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 600; }
+    .btn-primary:hover:not(:disabled) { background: #e4e4e7; border-color: transparent; }
+    .btn-active { background: rgba(255, 255, 255, 0.16); border-color: var(--border-strong); color: #fff; font-weight: 600; }
+
+    main { max-width: 1360px; margin: 0 auto; padding: 18px 14px 72px; }
+
+    /* Ticker */
+    .ticker {
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.025);
+      border-radius: 10px;
+      margin-bottom: 18px;
+      padding: 7px 0;
+      white-space: nowrap;
+    }
+    .ticker-track {
+      display: inline-flex;
+      gap: 28px;
+      padding-left: 20px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      animation: marquee 36s linear infinite;
+    }
+    .ticker:hover .ticker-track { animation-play-state: paused; }
+    @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+    /* Hero Slider — STRICT locked height so every slide has identical size */
+    .hero {
+      position: relative;
+      height: 340px;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #111114;
+      margin-bottom: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 22%;
+      filter: blur(22px) brightness(0.32) saturate(1.1);
+      transform: scale(1.12);
+    }
+    .hero-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(95deg, rgba(9, 9, 11, 0.95) 8%, rgba(9, 9, 11, 0.72) 55%, rgba(9, 9, 11, 0.3) 100%);
+    }
+    .hero-inner {
+      position: relative;
+      z-index: 2;
+      height: 100%;
+      padding: 26px 30px 44px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .hero-copy { flex: 1; min-width: 0; max-width: 560px; }
+    .hero-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      padding: 4px 10px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .hero-title {
+      font-size: clamp(20px, 2.5vw, 32px);
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      line-height: 1.12;
+      margin-bottom: 10px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .hero-title .word { display: inline-block; margin-right: 0.26em; }
+    .hero-sub { color: var(--muted); font-size: 12.5px; margin-bottom: 18px; font-family: var(--mono); }
+    .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .hero-poster {
+      width: 192px;
+      height: 256px;
+      aspect-ratio: 3 / 4;
+      object-fit: cover;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+      flex-shrink: 0;
+    }
+    .hero-nav { position: absolute; bottom: 14px; left: 30px; z-index: 3; display: flex; align-items: center; gap: 7px; }
+    .hero-dots { display: flex; gap: 6px; margin-right: 5px; }
+    .dot { width: 16px; height: 3px; border-radius: 99px; background: rgba(255, 255, 255, 0.22); border: 0; cursor: pointer; transition: width 0.25s ease, background 0.25s ease; }
+    .dot.active { width: 30px; background: var(--text); }
+    .icon-btn { width: 30px; height: 30px; border-radius: 9px; border: 1px solid var(--border); background: rgba(9, 9, 11, 0.65); backdrop-filter: blur(12px); color: var(--text); cursor: pointer; display: grid; place-items: center; font-size: 15px; }
+    .icon-btn:hover { background: rgba(255, 255, 255, 0.14); }
+
+    /* Filters */
+    .filter-bar { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+    .chip-row { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; align-items: center; }
+    .chip-row::-webkit-scrollbar { display: none; }
+    .chip-label { font-family: var(--mono); font-size: 10.5px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.06em; margin-right: 4px; white-space: nowrap; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 28px;
+      padding: 0 11px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.16s ease;
+    }
+    .chip:hover { color: var(--text); border-color: var(--border-strong); }
+    .chip.active { background: var(--text); color: var(--bg); border-color: transparent; font-weight: 600; }
+
+    .status-strip { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; font-family: var(--mono); font-size: 11.5px; color: var(--dim); }
+    .status-dot { display: inline-block; width: 6px; height: 6px; border-radius: 99px; background: var(--ok); margin-right: 7px; vertical-align: middle; }
+
+    /* Cards Grid */
+    .section { margin-bottom: 32px; content-visibility: auto; contain-intrinsic-size: 520px; }
+    .section-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 13px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+    .section-head h2 { font-size: 15.5px; font-weight: 700; letter-spacing: -0.02em; }
+    .section-head span { font-family: var(--mono); font-size: 11px; color: var(--dim); }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 13px; }
+    .card {
+      position: relative;
+      border-radius: var(--radius);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.2s ease, background 0.2s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.08) 50%, transparent 65%);
+      transform: translateX(-120%);
+      transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 4;
+    }
+    .card:hover::after { transform: translateX(120%); }
+
+    /* Desktop hover preview popover */
+    #hoverCard {
+      position: fixed;
+      z-index: 150;
+      width: 280px;
+      padding: 13px 14px;
+      border-radius: 14px;
+      background: rgba(14, 14, 18, 0.96);
+      backdrop-filter: blur(22px) saturate(140%);
+      -webkit-backdrop-filter: blur(22px) saturate(140%);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.72);
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+    #hoverCard.show { opacity: 1; transform: translateY(0); }
+    #hoverCard h4 { font-size: 13.5px; font-weight: 700; line-height: 1.28; margin-bottom: 6px; }
+    #hoverCard p {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin: 7px 0 8px;
+    }
+    #hoverCard .hc-meta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    #hoverCard .hc-chs {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      padding-top: 7px;
+      border-top: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--text);
+    }
+    #hoverCard .hc-chs span {
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--border);
+    }
+    .card:hover { border-color: var(--border-strong); background: var(--surface-2); transform: translateY(-3px); }
+    .thumb-wrap { position: relative; aspect-ratio: 3 / 4; background: #141418; overflow: hidden; }
+    /* Direct child ONLY so .badge .src-logo never gets stretched to 100%! */
+    .thumb-wrap > img.poster-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .card:hover .thumb-wrap > img.poster-img { transform: scale(1.045); }
+    .badge {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 500;
+      padding: 3px 6px;
+      border-radius: 7px;
+      background: rgba(9, 9, 11, 0.8);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f4f4f5;
+      z-index: 2;
+      max-width: calc(100% - 56px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .badge-type {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--mono);
+      font-size: 9.5px;
+      font-weight: 600;
+      padding: 3px 5px;
+      border-radius: 7px;
+      background: rgba(9, 9, 11, 0.82);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #fafafa;
+      z-index: 2;
+    }
+    .lbl-mobile { display: none; }
+    .card-body { padding: 10px 11px 12px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+    .card-title { font-size: 13px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.32; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .card-sub { margin-top: auto; font-family: var(--mono); font-size: 10.5px; color: var(--dim); }
+
+    /* Full Detail & Watch Page */
+    .page-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .breadcrumb { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 12px; color: var(--muted); min-width: 0; }
+    .breadcrumb strong { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 420px; }
+    .detail-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 330px;
+      gap: 20px;
+      align-items: start;
+    }
+    .detail-layout.theatre { grid-template-columns: minmax(0, 1fr); }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      min-width: 0;
+    }
+    .player-shell {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .player-shell video, .player-shell iframe { width: 100%; height: 100%; border: 0; display: block; }
+    .player-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .player-ctrl-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .server-box {
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .server-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .server-label { font-family: var(--mono); font-size: 11px; color: var(--dim); min-width: 44px; }
+
+    .detail-banner {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .detail-banner img.detail-cover {
+      width: 185px;
+      aspect-ratio: 3 / 4;
+      object-fit: cover;
+      border-radius: 14px;
+      border: 1px solid var(--border-strong);
+      flex-shrink: 0;
+    }
+    .detail-meta { flex: 1; min-width: 240px; }
+    .detail-meta h1 { font-size: clamp(22px, 2.8vw, 32px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.12; margin-bottom: 10px; }
+    .detail-meta p { color: var(--muted); font-size: 13.5px; line-height: 1.65; margin-bottom: 14px; max-width: 72ch; }
+    .pill-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+
+    .ep-toolbar { display: flex; gap: 8px; margin-bottom: 12px; align-items: center; flex-wrap: wrap; }
+    .ep-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+      gap: 7px;
+      max-height: 520px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .ep-btn { justify-content: center; font-family: var(--mono); font-size: 12px; }
+    .ep-btn.watched { color: var(--dim); border-color: rgba(34, 197, 94, 0.25); background: rgba(34, 197, 94, 0.05); }
+    .ep-btn.current { background: var(--text); color: var(--bg); border-color: transparent; font-weight: 700; }
+
+    /* Wide vertical chapter box grid (Shinigami / MangaDex style) */
+    .ch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
+      max-height: 540px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .ch-box {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+    }
+    .ch-box:hover { background: var(--surface-hover); border-color: var(--border-strong); transform: translateY(-1px); }
+    .ch-box.watched { border-color: rgba(34, 197, 94, 0.28); background: rgba(34, 197, 94, 0.05); }
+    .ch-box-top { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .ch-box-title { font-weight: 700; font-size: 13.5px; letter-spacing: -0.01em; }
+    .ch-box-sub { font-family: var(--mono); font-size: 10.5px; color: var(--dim); }
+
+    /* Clean vertical episode list for Donghua (no text collision) */
+    .dh-ep-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 520px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .dh-ep-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: 12.5px;
+      text-align: left;
+      cursor: pointer;
+      min-width: 0;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+    .dh-ep-btn span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
+    .dh-ep-btn:hover { background: var(--surface-hover); border-color: var(--border-strong); }
+    .dh-ep-btn.current { background: var(--text); color: var(--bg); border-color: transparent; font-weight: 700; }
+
+    /* Dedicated Vertical Comic Reader Page */
+    .reader-toolbar {
+      position: sticky;
+      top: 72px;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      background: var(--glass);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+    }
+    .reader-canvas {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: #000;
+      border-radius: 14px;
+      overflow: hidden;
+      margin: 0 auto;
+      border: 1px solid var(--border);
+    }
+    .reader-canvas.w-fit img { width: 100%; max-width: 680px; }
+    .reader-canvas.w-med img { width: 100%; max-width: 860px; }
+    .reader-canvas.w-wide img { width: 100%; max-width: 1120px; }
+    .reader-canvas img { display: block; height: auto; }
+
+    /* Repo & Stats */
+    .repo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+    .repo-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; display: flex; flex-direction: column; gap: 7px; min-width: 0; overflow: hidden; }
+    .repo-card .card-sub { overflow-wrap: anywhere; word-break: break-word; }
+    .repo-title-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .repo-card a { color: var(--text); text-decoration: none; font-weight: 700; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .repo-card a:hover { text-decoration: underline; }
+    .pill { display: inline-flex; align-items: center; gap: 5px; font-family: var(--mono); font-size: 11px; padding: 3px 8px; border-radius: 99px; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.04); color: var(--muted); width: fit-content; }
+    .pill.ok { color: var(--ok); border-color: rgba(34, 197, 94, 0.3); background: rgba(34, 197, 94, 0.08); }
+    .pill.warn { color: var(--warn); border-color: rgba(245, 158, 11, 0.3); background: rgba(245, 158, 11, 0.08); }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(24, 24, 28, 0.96);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      padding: 9px 16px;
+      border-radius: 99px;
+      font-size: 12.5px;
+      font-weight: 500;
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      backdrop-filter: blur(14px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .empty { color: var(--dim); padding: 40px 0; text-align: center; font-size: 13px; }
+    .skel { aspect-ratio: 3 / 4; border-radius: var(--radius); background: linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0.07) 50%, rgba(255,255,255,0.03) 75%); background-size: 200% 100%; animation: shimmer 1.2s infinite linear; border: 1px solid var(--border); }
+    @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+    /* Two-column Nganime-inspired editorial layout */
+    .editorial-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 308px;
+      gap: 20px;
+      align-items: start;
+    }
+    .sidebar-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      position: sticky;
+      top: 76px;
+    }
+    .mini-list { display: flex; flex-direction: column; gap: 11px; }
+    .mini-item {
+      display: flex;
+      gap: 11px;
+      align-items: center;
+      padding: 6px;
+      border-radius: 11px;
+      cursor: pointer;
+      transition: background 0.16s ease;
+    }
+    .mini-item:hover { background: var(--surface-2); }
+    .mini-item img {
+      width: 50px;
+      height: 68px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .mini-info { min-width: 0; flex: 1; }
+    .mini-title { font-size: 12.5px; font-weight: 700; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 3px; }
+    .mini-meta { font-family: var(--mono); font-size: 10.5px; color: var(--dim); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    /* Horizontal scroll strip */
+    .h-strip {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 6px;
+    }
+    .h-strip::-webkit-scrollbar { display: none; }
+    .h-strip .card { flex: 0 0 156px; }
+
+    /* Rank numeral for Top 10 grid */
+    .rank-num {
+      position: absolute;
+      top: 6px;
+      left: 8px;
+      z-index: 3;
+      font-size: 26px;
+      font-weight: 800;
+      line-height: 1;
+      color: #fff;
+      text-shadow: 0 3px 12px rgba(0, 0, 0, 0.9);
+      letter-spacing: -0.04em;
+    }
+    .ep-overlay {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 20px 8px 7px;
+      background: linear-gradient(transparent, rgba(9, 9, 11, 0.92));
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: #f4f4f5;
+      z-index: 2;
+    }
+    .hero-strip {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding: 12px 24px 16px;
+      position: relative;
+      z-index: 2;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(9, 9, 11, 0.45);
+      backdrop-filter: blur(8px);
+    }
+    .hero-strip::-webkit-scrollbar { display: none; }
+    .hero-mini {
+      flex: 0 0 162px;
+      height: 82px;
+      border-radius: 10px;
+      overflow: hidden;
+      position: relative;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      cursor: pointer;
+    }
+    .hero-mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .hero-mini span {
+      position: absolute;
+      inset: auto 0 0 0;
+      padding: 14px 7px 5px;
+      background: linear-gradient(transparent, rgba(0, 0, 0, 0.92));
+      font-size: 10.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Mobile Side Panel Drawer */
+    .menu-toggle { display: none; width: 32px; height: 32px; padding: 0; border-radius: 9px; flex-shrink: 0; }
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(4px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+    .side-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 95;
+      width: min(270px, 82vw);
+      background: rgba(12, 12, 16, 0.98);
+      border-left: 1px solid var(--border-strong);
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transform: translateX(100%);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .side-drawer.open { transform: translateX(0); }
+    .drawer-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 10px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+    .drawer-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+    }
+    .drawer-link:hover { background: var(--surface-2); border-color: var(--border); }
+
+    @media (max-width: 1020px) {
+      .editorial-grid { grid-template-columns: minmax(0, 1fr); }
+      .sidebar-panel { position: static; }
+      .nav-shell { gap: 10px; padding: 10px 12px; }
+      .tabs { order: 3; width: 100%; flex: none; padding-bottom: 2px; }
+      .search-wrap { order: 2; flex: 1; min-width: 160px; max-width: 340px; margin-left: auto; }
+      .detail-layout { grid-template-columns: minmax(0, 1fr); }
+      .reader-toolbar { top: 108px; }
+    }
+    @media (max-width: 720px) {
+      header { top: 8px; margin: 8px auto 0; padding: 0 10px; backdrop-filter: none; -webkit-backdrop-filter: none; }
+      .nav-shell {
+        flex-wrap: nowrap;
+        gap: 8px;
+        padding: 7px 8px 7px 12px;
+        border-radius: 13px;
+        background: rgba(12, 12, 16, 0.96);
+        /* Remove backdrop-filter on mobile so position:fixed .tabs pins to viewport bottom, not inside .nav-shell */
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        transform: none;
+      }
+      .brand { font-size: 13.5px; }
+      .search-wrap { flex: 1; min-width: 0; max-width: none; margin-left: 0; order: 2; }
+      .search-input { height: 32px; font-size: 12px; padding: 0 9px; }
+      .search-wrap .btn { height: 32px; padding: 0 10px; font-size: 12px; }
+
+      /* Single-row native-style bottom navigation bar on mobile */
+      .tabs {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 60;
+        width: 100%;
+        flex: none;
+        display: flex;
+        justify-content: space-around;
+        gap: 0;
+        padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+        background: rgba(12, 12, 16, 0.94);
+        backdrop-filter: blur(22px) saturate(150%);
+        -webkit-backdrop-filter: blur(22px) saturate(150%);
+        border-top: 1px solid var(--border-strong);
+        overflow-x: visible;
+      }
+      .tab-pill { display: none; }
+      .tab {
+        flex: 1;
+        flex-direction: column;
+        gap: 3px;
+        padding: 5px 2px;
+        font-size: 9.5px;
+        border-radius: 8px;
+        color: var(--dim);
+      }
+      .tab svg { width: 17px; height: 17px; }
+      .tab.active { color: var(--text); background: rgba(255, 255, 255, 0.08); }
+
+      main { padding: 14px 12px 92px; }
+      #toast { bottom: 78px; }
+
+      /* Reader mode: hide top header & main bottom nav, show 1-row fixed bottom reader bar */
+      body.is-reader header,
+      body.is-reader .tabs { display: none !important; }
+      body.is-reader main { padding: 0 0 76px; }
+      body.is-reader .reader-toolbar {
+        position: fixed;
+        top: auto;
+        bottom: calc(10px + env(safe-area-inset-bottom));
+        left: 10px;
+        right: 10px;
+        z-index: 80;
+        flex-wrap: nowrap;
+        gap: 8px;
+        padding: 7px 10px;
+        margin: 0;
+        border-radius: 14px;
+        background: rgba(12, 12, 16, 0.92);
+      }
+      body.is-reader .reader-toolbar .player-ctrl-group { flex-wrap: nowrap; gap: 6px; min-width: 0; }
+      body.is-reader #rdWidth { display: none; }
+      body.is-reader #rdTitleText { display: none; }
+      body.is-reader .reader-canvas { border-radius: 0; border-left: 0; border-right: 0; }
+      body.is-reader #rdCommentsBox { margin: 16px 12px 0; }
+
+      .lbl-desktop { display: none; }
+      .lbl-mobile { display: inline; }
+      .menu-toggle { display: inline-flex; }
+      .tab[data-tab="film"] { display: none; }
+      .tab[data-tab="movies"] { display: none; }
+      .tab[data-tab="drama"] { display: none; }
+      .panel { padding: 12px; border-radius: 14px; }
+      .player-shell { border-radius: 10px; margin-left: -4px; margin-right: -4px; width: calc(100% + 8px); }
+      .ch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .ch-box { padding: 10px 11px; }
+      .badge-type .type-text { display: none; }
+
+      .hero { height: 268px; border-radius: 16px; }
+      .hero-poster { display: none; }
+      .hero-inner { padding: 20px 18px 48px; }
+      .hero-nav { left: 18px; bottom: 12px; }
+      .hero-title { font-size: 20px; }
+      .grid { grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 10px; }
+      .h-strip .card { flex: 0 0 132px; }
+      .detail-banner img.detail-cover { width: 112px; }
+      .page-head { gap: 8px; }
+      .breadcrumb strong { max-width: 190px; }
+      .ep-list { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    }
+  </style>
+</head>
+<body>
+  <div id="topLoader"></div>
+  <div id="progressBar"></div>
+  <header>
+    <div class="nav-shell">
+      <a class="brand" href="#/all">
+        <svg class="brand-mark" viewBox="0 0 24 24" fill="none">
+          <rect x="1.5" y="1.5" width="21" height="21" rx="6.5" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.22)" stroke-width="1.3"/>
+          <path d="M14.8 7.1A5.6 5.6 0 1 0 17 15.2a4.6 4.6 0 1 1-2.2-8.1Z" fill="#fafafa"/>
+        </svg>
+        Introvert
+      </a>
+      <nav class="tabs" id="tabs">
+        <span class="tab-pill" id="tabPill"></span>
+        <button class="tab active" data-tab="all"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Semua</button>
+        <button class="tab" data-tab="anime"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m10 9 5 3-5 3z"/></svg>Anime</button>
+        <button class="tab" data-tab="donghua"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18"/><path d="M3 12h18"/></svg>Donghua</button>
+        <button class="tab" data-tab="manhwa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h7a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H2z"/><path d="M22 4h-7a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h8z"/></svg>Komik</button>
+        <button class="tab" data-tab="movies"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M17 4v16M2 12h20"/></svg>Film</button>
+        <button class="tab" data-tab="drama"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="m10 9 5 3-5 3z"/></svg>Drama</button>
+        <button class="tab" data-tab="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>History</button>
+        <button class="tab" data-tab="film"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M17 4v16M2 12h20"/></svg><span class="lbl-desktop">Stats &amp; Repo</span><span class="lbl-mobile">Stats</span></button>
+      </nav>
+      <form class="search-wrap" id="searchForm">
+        <input class="search-input" type="search" id="searchInput" placeholder="Cari judul..." autocomplete="off" />
+        <button class="btn" type="submit">Cari</button>
+      </form>
+      <button class="btn menu-toggle" id="menuToggleBtn" type="button" aria-label="Menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="side-drawer" id="sideDrawer">
+    <div class="drawer-head">
+      <strong style="font-size:14px;">Introvert Menu</strong>
+      <button class="btn btn-sm" id="drawerCloseBtn" type="button">Tutup</button>
+    </div>
+    <button class="drawer-link" data-dtab="movies">Film (LK21)</button>
+    <button class="drawer-link" data-dtab="drama">Drama Pendek (DramaBox)</button>
+    <button class="drawer-link" data-dtab="film">Stats &amp; Repo</button>
+    <button class="drawer-link" data-dtab="history">History &amp; Bookmark</button>
+    <button class="drawer-link" data-dtab="anime">Anime (Otakudesu / Samehadaku)</button>
+    <button class="drawer-link" data-dtab="donghua">Donghua (Anichin)</button>
+    <button class="drawer-link" data-dtab="manhwa">Komik (Shinigami)</button>
+  </aside>
+
+  <main id="app"></main>
+  <div id="hoverCard"></div>
+  <div id="toast"></div>
+
+  <script>
+    const HISTORY_KEY = "mxa_history_v1";
+    const BOOKMARK_KEY = "mxa_bookmarks_v1";
+    const WATCHED_KEY = "mxa_watched_v1";
+    const POS_KEY = "mxa_video_pos_v1";
+    const PREF_KEY = "mxa_prefs_v1";
+    const VISITOR_KEY = "mxa_vid_v1";
+    const SH_TOKEN_KEY = "mxa_sh_token_v1";
+    const SH_USER_KEY = "mxa_sh_user_v1";
+    const API_BASE = (window.MXA_API_BASE || "").replace(/\/$/, "");
+
+    const MANHWA_GENRES = ["all", "action", "fantasy", "isekai", "romance", "comedy", "adventure", "drama", "martial-arts", "mystery"];
+    const MANHWA_FORMATS = ["all", "manhwa", "manga", "manhua"];
+
+    const state = {
+      tab: "all",
+      query: "",
+      sourceFilter: "all",
+      genreFilter: "all",
+      formatFilter: "all",
+      statusFilter: "all",
+      subTab: "ongoing",
+      sortFilter: "latest",
+      page: 1,
+      animeGenres: [],
+      cache: {},
+      heroItems: [],
+      heroIdx: 0,
+      heroTimer: null,
+      hlsInstance: null,
+      theatre: false,
+      detailCtx: null,
+    };
+
+    const appEl = document.getElementById("app");
+    const tabPill = document.getElementById("tabPill");
+    const progressBar = document.getElementById("progressBar");
+    const topLoader = document.getElementById("topLoader");
+    let activeRequests = 0;
+    let toastTimer = null;
+    const loadingHtml = (msg = "Memuat...") => `<div class="loading-state"><div class="spinner"></div><span>${esc(msg)}</span></div>`;
+    function startLoad() { activeRequests++; topLoader.classList.add("active"); }
+    function endLoad() { activeRequests = Math.max(0, activeRequests - 1); if (!activeRequests) topLoader.classList.remove("active"); }
+
+    const proxyImg = (u) => (u ? `${API_BASE}/api/img?url=${encodeURIComponent(u)}` : "");
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    const stripTags = (html) => { const d = document.createElement("div"); d.innerHTML = String(html ?? ""); return (d.textContent || "").trim(); };
+
+    async function loadShinigamiComments(containerEl, pageKey, sort = "date_desc") {
+      if (!containerEl) return;
+      containerEl.innerHTML = `<div class="empty" style="padding:18px 0;">Memuat komentar komunitas...</div>`;
+      try {
+        const res = await getJson(`/api/shinigami/comments?page_key=${encodeURIComponent(pageKey)}&limit=20&offset=0&sort=${sort}`);
+        const list = res?.comments || [];
+        const total = res?.count ?? list.length;
+        containerEl.innerHTML = `
+          <div class="section-head" style="margin-bottom:12px;">
+            <h2>Komentar (${total})</h2>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-sm ${sort === "date_desc" ? "btn-active" : ""}" data-csort="date_desc">Terbaru</button>
+              <button class="btn btn-sm ${sort === "vote" ? "btn-active" : ""}" data-csort="vote">Populer</button>
+            </div>
+          </div>
+          ${list.length ? `<div style="display:flex;flex-direction:column;gap:10px;">
+            ${list.map((c) => {
+              const nick = c.nick || "Anonim";
+              const text = stripTags(c.content_marked || c.content || "");
+              const vote = c.vote_up || c.vote || 0;
+              return `<div class="repo-card" style="padding:12px 14px;gap:5px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                  <strong style="font-size:13px;">${esc(nick)}</strong>
+                  <span class="pill" style="font-size:10px;">+${vote}</span>
+                </div>
+                <div style="font-size:13px;color:var(--muted);line-height:1.5;overflow-wrap:anywhere;">${esc(text)}</div>
+              </div>`;
+            }).join("")}
+          </div>` : `<div class="empty" style="padding:18px 0;">Belum ada komentar.</div>`}`;
+        containerEl.querySelectorAll("[data-csort]").forEach((b) => {
+          b.onclick = () => loadShinigamiComments(containerEl, pageKey, b.dataset.csort);
+        });
+      } catch {
+        containerEl.innerHTML = `<div class="empty" style="padding:18px 0;">Komentar tidak tersedia.</div>`;
+      }
+    }
+    const readJson = (k, fallback) => { try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(fallback)); } catch { return fallback; } };
+    const writeJson = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+    const getPrefs = () => ({ autoplay: false, speed: 1, readerWidth: "w-med", ...readJson(PREF_KEY, {}) });
+    const setPref = (k, v) => writeJson(PREF_KEY, { ...getPrefs(), [k]: v });
+
+    const visitorId = (() => {
+      try {
+        let id = localStorage.getItem(VISITOR_KEY);
+        if (!id) { id = crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2); localStorage.setItem(VISITOR_KEY, id); }
+        return id;
+      } catch { return ""; }
+    })();
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function track(event, source = "", title = "", detail = "") {
+      try {
+        const body = JSON.stringify({ event, visitor_id: visitorId, source, title, detail });
+        const url = `${API_BASE}/api/track`;
+        if (navigator.sendBeacon) navigator.sendBeacon(url, new Blob([body], { type: "application/json" }));
+        else fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => {});
+      } catch {}
+    }
+
+    const SOURCE_LOGOS = {
+      Shinigami: proxyImg("https://s2.shinigami.mx/assets/favicon-BcOFQb4e.png"),
+      Otakudesu: "https://www.google.com/s2/favicons?domain=otakudesu.show&sz=64",
+      Samehadaku: "https://www.google.com/s2/favicons?domain=samehadaku.how&sz=64",
+      Donghua: "https://www.google.com/s2/favicons?domain=anichin.moe&sz=64",
+      GitHub: "https://www.google.com/s2/favicons?domain=github.com&sz=64",
+    };
+    const FLAG_ICONS = {
+      manhwa: `<svg class="flag-svg" viewBox="0 0 24 16"><rect width="24" height="16" fill="#fff"/><circle cx="12" cy="8" r="3.6" fill="#cd2e3a"/><path d="M8.4 8a3.6 3.6 0 0 0 7.2 0" fill="#0047a0"/></svg>`,
+      manga: `<svg class="flag-svg" viewBox="0 0 24 16"><rect width="24" height="16" fill="#fff"/><circle cx="12" cy="8" r="4.2" fill="#bc002d"/></svg>`,
+      manhua: `<svg class="flag-svg" viewBox="0 0 24 16"><rect width="24" height="16" fill="#de2910"/><polygon points="5,2.5 5.8,4.9 8.3,4.9 6.3,6.3 7,8.7 5,7.3 3,8.7 3.7,6.3 1.7,4.9 4.2,4.9" fill="#ffde00"/></svg>`,
+    };
+    const sourceLogoHtml = (src) => {
+      const s = String(src || "");
+      const key = s.includes("Shinigami") || s === "shinigami" ? "Shinigami"
+        : s.includes("Otakudesu") || s === "otakudesu" ? "Otakudesu"
+        : s.includes("Samehadaku") || s === "samehadaku" ? "Samehadaku"
+        : s.includes("Donghua") || s === "donghua" ? "Donghua"
+        : s === "GitHub" ? "GitHub" : "";
+      return key ? `<img class="src-logo" src="${SOURCE_LOGOS[key]}" alt="" loading="lazy" decoding="async" />` : "";
+    };
+
+    const readStore = (k) => readJson(k, []);
+    const writeStore = (k, v) => writeJson(k, v);
+    const markWatched = (key) => { const w = readJson(WATCHED_KEY, {}); w[key] = Date.now(); writeJson(WATCHED_KEY, w); };
+    const isWatched = (key) => Boolean(readJson(WATCHED_KEY, {})[key]);
+    const savePos = (key, sec) => { const p = readJson(POS_KEY, {}); p[key] = Math.floor(sec); writeJson(POS_KEY, p); };
+    const getPos = (key) => Number(readJson(POS_KEY, {})[key] || 0);
+
+    function pushHistory(item, progressLabel) {
+      const list = readStore(HISTORY_KEY).filter((x) => !(x.source === item.source && x.id === item.id));
+      list.unshift({ ...item, progress: progressLabel || item.sub || "", updatedAt: Date.now() });
+      writeStore(HISTORY_KEY, list.slice(0, 150));
+    }
+    function isBookmarked(item) {
+      return readStore(BOOKMARK_KEY).some((x) => x.source === item.source && x.id === item.id);
+    }
+    function toggleBookmark(item) {
+      let list = readStore(BOOKMARK_KEY);
+      if (isBookmarked(item)) {
+        list = list.filter((x) => !(x.source === item.source && x.id === item.id));
+        showToast("Dihapus dari Bookmark");
+      } else {
+        list.unshift({ ...item, savedAt: Date.now() });
+        showToast("Tersimpan ke Bookmark");
+      }
+      writeStore(BOOKMARK_KEY, list.slice(0, 200));
+    }
+
+    function destroyPlayer() {
+      if (state.hlsInstance) { try { state.hlsInstance.destroy(); } catch {} state.hlsInstance = null; }
+      const v = appEl.querySelector("video");
+      if (v) { v.pause(); v.removeAttribute("src"); v.load(); }
+    }
+
+    function moveTabPill() {
+      const active = document.querySelector(".tab.active");
+      if (!active) return;
+      tabPill.style.left = `${active.offsetLeft}px`;
+      tabPill.style.width = `${active.offsetWidth}px`;
+    }
+    function setActiveTab(tab) {
+      state.tab = tab;
+      document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+      requestAnimationFrame(moveTabPill);
+    }
+
+    const compactNum = (n) => {
+      const num = Number(n);
+      if (!Number.isFinite(num) || num <= 0) return "";
+      if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(1)}M`;
+      if (num >= 1_000) return `${(num / 1_000).toFixed(1)}K`;
+      return String(Math.floor(num));
+    };
+
+    function animateIn(selector) {
+      if (!window.gsap || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      gsap.fromTo(".section-head", { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.3, stagger: 0.04, ease: "power2.out", clearProps: "all" });
+      gsap.fromTo(selector, { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.35, stagger: 0.018, ease: "power3.out", clearProps: "all" });
+    }
+
+    async function getJson(url) {
+      const target = url.startsWith("/api/") ? `${API_BASE}${url}` : url;
+      startLoad();
+      try {
+        const r = await fetch(target);
+        if (!r.ok) throw new Error(`${url} -> HTTP ${r.status}`);
+        return await r.json();
+      } finally {
+        endLoad();
+      }
+    }
+
+    async function ensureAnimeGenres() {
+      if (state.animeGenres.length) return;
+      try {
+        const res = await getJson("/api/anime/otakudesu/genres");
+        state.animeGenres = (res?.data?.genreList || []).map((g) => ({
+          label: g.title,
+          slug: g.genreId || g.slug || g.title.toLowerCase().replace(/\s+/g, "-"),
+        })).slice(0, 18);
+      } catch {}
+    }
+
+    function normalizeOtakudesu(v) {
+      return (v?.data?.ongoing?.animeList || v?.data?.animeList || []).map((x) => ({
+        source: "Otakudesu", kind: "anime", id: x.animeId || "", title: x.title || "Tanpa judul",
+        img: x.poster || "", sub: [x.episodes ? `Ep ${x.episodes}` : "", x.releaseDay || x.latestReleaseDate || ""].filter(Boolean).join(" · "), raw: x,
+      }));
+    }
+    function normalizeSamehadaku(v) {
+      return (v?.data?.recent?.animeList || []).map((x) => ({
+        source: "Samehadaku", kind: "anime", id: x.animeId || "", title: x.title || "Tanpa judul",
+        img: x.poster || "", sub: [x.episodes ? `Ep ${x.episodes}` : "", x.releasedOn || ""].filter(Boolean).join(" · "), raw: x,
+      }));
+    }
+    function normalizeDonghua(v) {
+      const list = v?.latest_release || v?.ongoing_donghua || v?.completed_donghua || v?.data || [];
+      return list.map((x) => ({
+        source: "Donghua", kind: "donghua", id: x.slug || "", title: x.title || "Tanpa judul",
+        img: x.poster || "", sub: [x.current_episode || "", x.status || ""].filter(Boolean).join(" · "), raw: x,
+      }));
+    }
+    function normalizeShinigami(v) {
+      return (v?.data || []).map((x) => {
+        const rawFmt = String(x.taxonomy?.Format?.name || "").toLowerCase();
+        const cc = String(x.country_id || "").toUpperCase();
+        const fmt = rawFmt || (cc === "KR" ? "manhwa" : cc === "JP" ? "manga" : cc === "CN" ? "manhua" : "manhwa");
+        return {
+          source: "Shinigami", kind: "manhwa", format: fmt, id: x.manga_id || "", title: x.title || "Tanpa judul",
+          img: x.cover_image_url || "",
+          sub: [
+            x.latest_chapter_number ? `Ch ${x.latest_chapter_number}` : "",
+            x.user_rate ? `★ ${x.user_rate}` : "",
+            compactNum(x.view_count) ? `${compactNum(x.view_count)} views` : "",
+          ].filter(Boolean).join(" · "),
+          raw: x,
+        };
+      });
+    }
+
+    function normalizeLk21(v) {
+      return (v?.data || []).map((x) => ({
+        source: "LK21", kind: "film", id: x.slug || "", title: x.title || x.slug || "Tanpa judul",
+        img: x.poster || "", sub: [x.quality || "HD", x.year || "", x.rating ? `★ ${x.rating}` : ""].filter(Boolean).join(" · "), raw: x,
+      }));
+    }
+    function normalizeDramaBox(v) {
+      const d = v?.data || {};
+      const collected = [];
+      const seen = new Set();
+      const pushList = (arr) => (Array.isArray(arr) ? arr : []).forEach((x) => {
+        const id = String(x.bookId || x.id || "");
+        if (!id || seen.has(id)) return;
+        seen.add(id);
+        collected.push({
+          source: "DramaBox", kind: "drama", id, title: x.bookName || x.title || "Tanpa judul",
+          img: x.coverWap || x.cover || "",
+          sub: [
+            x.chapterCount ? `${x.chapterCount} Ep` : "",
+            compactNum(x.playCount) ? `${compactNum(x.playCount)} views` : (x.corner?.name || "Sub Indo"),
+          ].filter(Boolean).join(" · "),
+          raw: x,
+        });
+      });
+      if (Array.isArray(d)) pushList(d);
+      pushList(d.bigList);
+      (Array.isArray(d.smallData) ? d.smallData : []).forEach((sec) => pushList(sec.items));
+      pushList(d.searchList || d.list || d.records);
+      return collected;
+    }
+
+    function typeBadgeHtml(item) {
+      if (item.kind === "drama") return `<span class="badge-type" title="Drama">${FLAG_ICONS.manhua}<span class="type-text">Drama</span></span>`;
+      if (item.kind === "film") return `<span class="badge-type" title="Film"><span class="type-text">Film</span></span>`;
+      if (item.kind === "anime") return `<span class="badge-type" title="Anime">${FLAG_ICONS.manga}<span class="type-text">Anime</span></span>`;
+      if (item.kind === "donghua") return `<span class="badge-type" title="Donghua">${FLAG_ICONS.manhua}<span class="type-text">Donghua</span></span>`;
+      const f = item.format || "manhwa";
+      const label = f === "manga" ? "Manga" : f === "manhua" ? "Manhua" : "Manhwa";
+      return `<span class="badge-type" title="${label}">${FLAG_ICONS[f] || FLAG_ICONS.manhwa}<span class="type-text">${label}</span></span>`;
+    }
+
+    function cardHtml(item, idx, sectionId, priority = false, rank = 0) {
+      return `
+        <article class="card" data-section="${sectionId}" data-idx="${idx}">
+          <div class="thumb-wrap">
+            <img class="poster-img" src="${esc(proxyImg(item.img))}" alt="${esc(item.title)}" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" />
+            ${rank ? `<span class="rank-num">${rank}</span>` : `<span class="badge">${sourceLogoHtml(item.source)}${esc(item.source)}</span>`}
+            ${typeBadgeHtml(item)}
+            ${item.sub ? `<span class="ep-overlay">${esc(item.sub)}</span>` : ""}
+          </div>
+          <div class="card-body">
+            <div class="card-title">${esc(item.title)}</div>
+          </div>
+        </article>`;
+    }
+
+    function miniItemHtml(item, idx, sectionId) {
+      const f = item.format || (item.kind === "anime" ? "manga" : item.kind === "donghua" ? "manhua" : "manhwa");
+      const label = item.kind === "anime" ? "Anime" : item.kind === "donghua" ? "Donghua" : (f === "manga" ? "Manga" : f === "manhua" ? "Manhua" : "Manhwa");
+      return `
+        <div class="mini-item" data-section="${sectionId}" data-idx="${idx}">
+          <img src="${esc(proxyImg(item.img))}" alt="${esc(item.title)}" loading="lazy" decoding="async" />
+          <div class="mini-info">
+            <div class="mini-title">${esc(item.title)}</div>
+            <div class="mini-meta">${FLAG_ICONS[f] || ""}<span>${label}</span><span>·</span><span>${esc(item.sub || item.source)}</span></div>
+          </div>
+        </div>`;
+    }
+
+    function renderSection(title, items, sectionId, highPrio = false, ranked = false) {
+      if (!items.length) return "";
+      state.cache[sectionId] = items;
+      return `
+        <section class="section">
+          <div class="section-head"><h2>${esc(title)}</h2><span>${items.length}</span></div>
+          <div class="grid">${items.map((it, i) => cardHtml(it, i, sectionId, highPrio && i < 4, ranked ? i + 1 : 0)).join("")}</div>
+        </section>`;
+    }
+
+    function renderHorizontalSection(title, items, sectionId) {
+      if (!items.length) return "";
+      state.cache[sectionId] = items;
+      return `
+        <section class="section">
+          <div class="section-head"><h2>${esc(title)}</h2><span>${items.length}</span></div>
+          <div class="h-strip">${items.map((it, i) => cardHtml(it, i, sectionId, i < 5)).join("")}</div>
+        </section>`;
+    }
+
+    function go(hash) {
+      if (location.hash === hash) route();
+      else location.hash = hash;
+    }
+
+    /* ---------------- HOME & LIST VIEWS ---------------- */
+    async function renderHomeView() {
+      destroyPlayer();
+      clearInterval(state.heroTimer);
+      progressBar.style.width = "0%";
+      const t = state.tab;
+      const q = state.query.trim();
+
+      if (t === "anime" && !q) await ensureAnimeGenres();
+
+      if (t === "history" && !q) {
+        const hist = readStore(HISTORY_KEY);
+        const bm = readStore(BOOKMARK_KEY);
+        const shUser = localStorage.getItem(SH_USER_KEY) || "";
+        const hasToken = Boolean(localStorage.getItem(SH_TOKEN_KEY));
+        state.cache = {};
+        appEl.innerHTML = `
+          <div class="repo-card" style="margin-bottom:20px;">
+            <div class="repo-title-row">${sourceLogoHtml("Shinigami")}<strong>Sinkron Akun Shinigami</strong>${shUser ? `<span class="pill ok">${esc(shUser)}</span>` : `<span class="pill">Belum terhubung</span>`}</div>
+            <div class="card-sub">Token disimpan lokal di browser ini (localStorage) untuk tarik bookmark &amp; history baca dari akun Shinigami.</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+              <input class="search-input" type="password" id="shTokenInput" placeholder="Tempel access token (JWT / Bearer) dari s2.shinigami.mx..." style="min-width:240px;" />
+              <button class="btn btn-primary" id="shSyncBtn" type="button">${hasToken ? "Sinkron ulang" : "Hubungkan"}</button>
+              ${hasToken ? `<button class="btn" id="shLogoutBtn" type="button">Putus akun</button>` : ""}
+              <button class="btn" id="clearHistBtn" type="button">Hapus history</button>
+              <button class="btn" id="exportBtn" type="button">Export JSON</button>
+              <button class="btn" id="importBtn" type="button">Import JSON</button>
+              <input type="file" id="importFile" accept="application/json" hidden />
+            </div>
+            <div class="card-sub" id="shSyncMsg"></div>
+          </div>
+          ${renderSection("Terakhir Dibuka (Browser Lokal)", hist, "hist", true)}
+          ${renderSection("Bookmark Tersimpan", bm, "bm")}
+          ${!hist.length && !bm.length ? `<div class="empty">Belum ada history atau bookmark di browser ini.</div>` : ""}`;
+        document.getElementById("clearHistBtn").onclick = () => { writeStore(HISTORY_KEY, []); showToast("History dihapus"); renderHomeView(); };
+        document.getElementById("exportBtn").onclick = () => {
+          const blob = new Blob([JSON.stringify({ history: hist, bookmarks: bm }, null, 2)], { type: "application/json" });
+          const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "introvert-backup.json"; a.click();
+          showToast("Backup JSON diunduh");
+        };
+        document.getElementById("importBtn").onclick = () => document.getElementById("importFile").click();
+        document.getElementById("importFile").onchange = (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          file.text().then((txt) => {
+            try {
+              const data = JSON.parse(txt);
+              if (Array.isArray(data.history)) writeStore(HISTORY_KEY, data.history.slice(0, 150));
+              if (Array.isArray(data.bookmarks)) writeStore(BOOKMARK_KEY, data.bookmarks.slice(0, 200));
+              showToast("Backup berhasil diimpor");
+              renderHomeView();
+            } catch { showToast("File JSON tidak valid"); }
+          });
+        };
+        const lo = document.getElementById("shLogoutBtn");
+        if (lo) lo.onclick = () => { localStorage.removeItem(SH_TOKEN_KEY); localStorage.removeItem(SH_USER_KEY); showToast("Akun diputus"); renderHomeView(); };
+        document.getElementById("shSyncBtn").onclick = () => syncShinigamiAccount();
+        bindGridClicks();
+        animateIn(".card");
+        return;
+      }
+
+      if (t === "film" && !q) {
+        const [src, an] = await Promise.all([getJson("/api/sources"), getJson("/api/analytics").catch(() => null)]);
+        appEl.innerHTML = `
+          ${an ? `<section class="section">
+            <div class="section-head"><h2>Analytics Server (Real-Time)</h2><span>Zero-DB · JSON</span></div>
+            <div class="repo-grid">
+              <div class="repo-card"><span class="pill ok">Total Views</span><strong style="font-size:26px;">${an.page_views}</strong><div class="card-sub">Kunjungan halaman</div></div>
+              <div class="repo-card"><span class="pill ok">Pengunjung Unik</span><strong style="font-size:26px;">${an.unique_visitors}</strong><div class="card-sub">Per browser (anon ID)</div></div>
+              <div class="repo-card"><span class="pill">Teratas Diklik</span><div class="card-sub">${(an.top_clicks || []).slice(0, 6).map((x) => `${esc(x.key)} (${x.count})`).join("<br>") || "Belum ada data"}</div></div>
+              <div class="repo-card"><span class="pill">Teratas Ditonton/Dibaca</span><div class="card-sub">${(an.top_consumed || []).slice(0, 6).map((x) => `${esc(x.key)} (${x.count})`).join("<br>") || "Belum ada data"}</div></div>
+            </div>
+            ${(an.top_searches || []).length ? `<div class="repo-card" style="margin-top:12px;"><span class="pill">Pencarian Populer</span><div class="card-sub">${an.top_searches.slice(0, 10).map((x) => `${esc(x.key)} (${x.count})`).join(" · ")}</div></div>` : ""}
+            ${(an.recent || []).length ? `<div class="repo-card" style="margin-top:12px;"><span class="pill">Aktivitas Terbaru</span><div style="display:flex;flex-direction:column;gap:6px;margin-top:4px;font-family:var(--mono);font-size:11px;color:var(--muted);">${an.recent.slice(0, 12).map((ev) => `<div><strong style="color:var(--text);">${esc(ev.event)}</strong> · ${esc(ev.source)} · ${esc(ev.title)}${ev.detail ? ` (${esc(ev.detail)})` : ""}</div>`).join("")}</div></div>` : ""}
+          </section>` : ""}
+          <section class="section">
+            <div class="section-head"><h2>Sumber Aktif</h2><span>${src.live.length}</span></div>
+            <div class="repo-grid">${src.live.map((s) => `<div class="repo-card"><span class="pill ok">${esc(s.status)}</span><div class="repo-title-row">${sourceLogoHtml(s.id)}<strong>${esc(s.name)}</strong></div><div class="card-sub">${esc(s.base)}</div></div>`).join("")}</div>
+          </section>
+          <section class="section">
+            <div class="section-head"><h2>Referensi Repo Film / Drakor / Dracin</h2><span>GitHub</span></div>
+            <div class="repo-grid">${src.film_repos_to_connect.map((r) => `<div class="repo-card"><span class="pill">${esc(r.stack)}</span><div class="repo-title-row">${sourceLogoHtml("GitHub")}<a href="https://github.com/${esc(r.name)}" target="_blank" rel="noreferrer">${esc(r.name)}</a></div><div class="card-sub">${esc(r.note)}</div></div>`).join("")}</div>
+          </section>`;
+        return;
+      }
+
+      appEl.innerHTML = `<div class="grid">${Array.from({ length: 12 }, () => `<div class="skel"></div>`).join("")}</div>`;
+      state.cache = {};
+
+      if (q) {
+        const [sh, otk, smh, dh, dr] = await Promise.allSettled([
+          getJson(`/api/manhwa/shinigami?limit=24&q=${encodeURIComponent(q)}`),
+          getJson(`/api/anime/search?q=${encodeURIComponent(q)}`),
+          getJson(`/api/anime/samehadaku/search?q=${encodeURIComponent(q)}`),
+          getJson(`/api/donghua/search?q=${encodeURIComponent(q)}`),
+          getJson(`/api/drama/search?q=${encodeURIComponent(q)}`),
+        ]);
+        const shItems = sh.status === "fulfilled" ? normalizeShinigami(sh.value) : [];
+        const otkItems = otk.status === "fulfilled" ? normalizeOtakudesu(otk.value) : [];
+        const smhItems = smh.status === "fulfilled"
+          ? (normalizeSamehadaku(smh.value).length ? normalizeSamehadaku(smh.value) : (smh.value?.data?.animeList || []).map((x) => ({ source: "Samehadaku", kind: "anime", id: x.animeId || "", title: x.title || "", img: x.poster || "", sub: x.score ? `★ ${x.score}` : "", raw: x })))
+          : [];
+        const dhItems = dh.status === "fulfilled" ? normalizeDonghua(dh.value) : [];
+        const drItems = dr.status === "fulfilled" ? normalizeDramaBox(dr.value) : [];
+        const total = shItems.length + otkItems.length + smhItems.length + dhItems.length + drItems.length;
+        const failed = [
+          sh.status === "rejected" ? "Shinigami" : "",
+          otk.status === "rejected" ? "Otakudesu" : "",
+          smh.status === "rejected" ? "Samehadaku" : "",
+          dh.status === "rejected" ? "Donghua" : "",
+          dr.status === "rejected" ? "DramaBox" : "",
+        ].filter(Boolean);
+
+        let html = `<div class="status-strip"><span><span class="status-dot"></span>${total} hasil untuk "${esc(q)}"${failed.length ? ` · gagal: ${failed.join(", ")}` : ""}</span><button class="btn btn-sm" id="clearSearchBtn">Reset</button></div>`;
+        let body = "";
+        if (shItems.length) body += renderSection(`Komik · Shinigami`, shItems, "s_sh", true).replace('class="section"', 'class="section" style="content-visibility:visible;"');
+        if (otkItems.length) body += renderSection(`Anime · Otakudesu`, otkItems, "s_otk", true).replace('class="section"', 'class="section" style="content-visibility:visible;"');
+        if (smhItems.length) body += renderSection(`Anime · Samehadaku`, smhItems, "s_smh", true).replace('class="section"', 'class="section" style="content-visibility:visible;"');
+        if (dhItems.length) body += renderSection(`Donghua · Anichin`, dhItems, "s_dh", true).replace('class="section"', 'class="section" style="content-visibility:visible;"');
+        if (drItems.length) body += renderSection(`Drama Pendek · DramaBox`, drItems, "s_dr", true).replace('class="section"', 'class="section" style="content-visibility:visible;"');
+        appEl.innerHTML = html + (body || `<div class="empty">Tidak ada hasil untuk "${esc(q)}".</div>`);
+        document.getElementById("clearSearchBtn").onclick = () => { state.query = ""; document.getElementById("searchInput").value = ""; go("#/all"); };
+        bindGridClicks();
+        animateIn(".card");
+        return;
+      }
+
+      const jobs = [];
+      const sf = state.sourceFilter;
+      const p = state.page;
+      if ((t === "all" || t === "manhwa") && (sf === "all" || sf === "Shinigami")) {
+        const isCleanKomikHome = t === "manhwa" && p === 1 && state.sortFilter === "latest" && state.formatFilter === "all" && state.genreFilter === "all" && state.statusFilter === "all";
+        if (isCleanKomikHome) {
+          jobs.push(getJson("/api/manhwa/shinigami?limit=12&offset=0&sort=latest").then((v) => ({ id: "sh_lat", title: "Komik Terbaru · Shinigami", items: normalizeShinigami(v), layout: "strip" })));
+          jobs.push(getJson("/api/manhwa/shinigami?limit=10&offset=0&sort=bookmark").then((v) => ({ id: "sh_pop", title: "Top 10 Populer · Shinigami", items: normalizeShinigami(v), ranked: true })));
+          jobs.push(getJson("/api/manhwa/shinigami?limit=18&offset=0&sort=rating").then((v) => ({ id: "sh_rat", title: "Rating Tertinggi · Shinigami", items: normalizeShinigami(v), hasNext: Boolean(v?.meta?.has_next) })));
+        } else {
+          const params = new URLSearchParams({ limit: t === "manhwa" ? "24" : "12", offset: t === "manhwa" ? String((p - 1) * 24) : "0", sort: t === "manhwa" ? state.sortFilter : "latest" });
+          if (t === "manhwa" && state.formatFilter !== "all") params.set("format", state.formatFilter);
+          if (t === "manhwa" && state.genreFilter !== "all") params.set("genre", state.genreFilter);
+          if (t === "manhwa" && state.statusFilter !== "all") params.set("status", state.statusFilter);
+          jobs.push(getJson(`/api/manhwa/shinigami?${params}`).then((v) => ({ id: "sh", title: `Komik · Shinigami${t === "manhwa" ? ` (Hal ${p})` : ""}`, items: normalizeShinigami(v), hasNext: Boolean(v?.meta?.has_next) })));
+        }
+      }
+      if (t === "anime") {
+        if (state.subTab === "schedule") {
+          const sched = await getJson("/api/anime/otakudesu/schedule");
+          const days = sched?.data || [];
+          appEl.innerHTML = `
+            <div class="filter-bar">
+              <div class="chip-row"><span class="chip-label">Katalog</span>${[["ongoing","Ongoing"],["completed","Completed"],["movies","Movies (Samehadaku)"],["schedule","Jadwal Rilis"]].map(([v,l]) => `<button class="chip ${state.subTab === v ? "active" : ""}" data-sub="${v}">${l}</button>`).join("")}</div>
+            </div>
+            <div class="repo-grid">${days.map((d) => `<div class="repo-card"><span class="pill ok">${esc(d.day)}</span><div class="card-sub" style="line-height:1.8;">${(d.anime_list || []).map((a) => `<a href="#/detail/otakudesu/${encodeURIComponent(a.slug || a.animeId || "")}" style="display:block;font-weight:500;font-size:12.5px;">${esc(a.anime_name || a.title)}</a>`).join("")}</div></div>`).join("")}</div>`;
+          appEl.querySelectorAll("[data-sub]").forEach((b) => b.onclick = () => { state.subTab = b.dataset.sub; state.page = 1; renderHomeView(); });
+          return;
+        }
+        if (state.genreFilter !== "all") {
+          jobs.push(getJson(`/api/anime/otakudesu/genre/${encodeURIComponent(state.genreFilter)}`).then((v) => ({ id: "otk_g", title: `Anime · Genre ${state.genreFilter}`, items: normalizeOtakudesu(v) })));
+        } else if (state.subTab === "completed") {
+          if (sf === "all" || sf === "Otakudesu") jobs.push(getJson(`/api/anime/otakudesu/completed?page=${p}`).then((v) => ({ id: "otk_c", title: `Completed · Otakudesu (Hal ${p})`, items: normalizeOtakudesu(v), hasNext: true })));
+          if (sf === "all" || sf === "Samehadaku") jobs.push(getJson(`/api/anime/samehadaku/completed?page=${p}`).then((v) => ({ id: "smh_c", title: `Completed · Samehadaku (Hal ${p})`, items: (v?.data?.animeList || []).map((x) => ({ source: "Samehadaku", kind: "anime", id: x.animeId || "", title: x.title || "", img: x.poster || "", sub: x.score ? `★ ${x.score}` : "", raw: x })), hasNext: true })));
+        } else if (state.subTab === "movies") {
+          jobs.push(getJson(`/api/anime/samehadaku/movies?page=${p}`).then((v) => ({ id: "smh_m", title: `Anime Movies · Samehadaku (Hal ${p})`, items: (v?.data?.animeList || []).map((x) => ({ source: "Samehadaku", kind: "anime", id: x.animeId || "", title: x.title || "", img: x.poster || "", sub: x.score ? `★ ${x.score}` : "Movie", raw: x })), hasNext: true })));
+        } else {
+          if (sf === "all" || sf === "Otakudesu") jobs.push(getJson(`/api/anime/otakudesu/ongoing?page=${p}`).then((v) => ({ id: "otk", title: `Ongoing · Otakudesu (Hal ${p})`, items: normalizeOtakudesu(v), hasNext: true, layout: p === 1 && sf === "all" ? "strip" : "" })));
+          if (sf === "all" || sf === "Samehadaku") jobs.push(getJson("/api/anime/samehadaku").then((v) => ({ id: "smh", title: "Terbaru · Samehadaku", items: normalizeSamehadaku(v), ranked: p === 1 && sf === "all" })));
+          if (p === 1 && sf === "all") jobs.push(getJson("/api/anime/samehadaku/movies?page=1").then((v) => ({ id: "smh_mv", title: "Movies · Samehadaku", items: (v?.data?.animeList || []).slice(0, 12).map((x) => ({ source: "Samehadaku", kind: "anime", id: x.animeId || "", title: x.title || "", img: x.poster || "", sub: x.score ? `★ ${x.score}` : "Movie", raw: x })), layout: "strip" })));
+        }
+      } else if (t === "all") {
+        if (sf === "all" || sf === "Otakudesu") jobs.push(getJson("/api/anime/otakudesu").then((v) => ({ id: "otk", title: "Anime Ongoing · Otakudesu", items: normalizeOtakudesu(v) })));
+        if (sf === "all" || sf === "Samehadaku") jobs.push(getJson("/api/anime/samehadaku").then((v) => ({ id: "smh", title: "Anime Terbaru · Samehadaku", items: normalizeSamehadaku(v) })));
+      }
+      if (t === "donghua") {
+        if (state.subTab === "latest" && p === 1) {
+          jobs.push(getJson("/api/donghua").then((v) => ({ id: "dh_lat", title: "Rilis Terbaru · Donghua", items: normalizeDonghua(v), layout: "strip" })));
+          jobs.push(getJson("/api/donghua/ongoing?page=1").then((v) => ({ id: "dh_ong", title: "Ongoing · Donghua", items: normalizeDonghua(v), ranked: true })));
+          jobs.push(getJson("/api/donghua/completed?page=1").then((v) => ({ id: "dh_cmp", title: "Completed · Donghua", items: normalizeDonghua(v), hasNext: true })));
+        } else {
+          const ep = state.subTab === "completed" ? `/api/donghua/completed?page=${p}` : (state.subTab === "ongoing" ? `/api/donghua/ongoing?page=${p}` : "/api/donghua");
+          jobs.push(getJson(ep).then((v) => ({ id: "dh", title: `Donghua · Anichin${state.subTab !== "latest" ? ` (${state.subTab} · Hal ${p})` : ""}`, items: normalizeDonghua(v), hasNext: state.subTab !== "latest" })));
+        }
+      } else if (t === "all" && (sf === "all" || sf === "Donghua")) {
+        jobs.push(getJson("/api/donghua").then((v) => ({ id: "dh", title: "Donghua · Anichin", items: normalizeDonghua(v) })));
+      }
+      if (t === "movies") {
+        jobs.push(getJson(`/api/film/lk21?page=${p}`).then((v) => ({ id: "lk", title: `Film Terbaru · LK21 (Hal ${p})`, items: normalizeLk21(v), hasNext: (v?.data || []).length > 0 })));
+      }
+      if (t === "drama") {
+        jobs.push(getJson("/api/drama/home").then((v) => ({ id: "dr_feat", title: "Unggulan · DramaBox", items: normalizeDramaBox({ data: { bigList: v?.data?.bigList || [] } }), layout: "strip" })));
+        jobs.push(getJson("/api/drama/home").then((v) => ({ id: "dr_all", title: "Rekomendasi & Trending · DramaBox", items: normalizeDramaBox(v), ranked: true })));
+      }
+
+      const settled = await Promise.allSettled(jobs);
+      let sectionsHtml = "", ok = 0, heroPool = [], tickerPool = [], canNext = false;
+      for (const s of settled) {
+        if (s.status === "fulfilled") {
+          ok++;
+          if (s.value.hasNext && s.value.items.length) canNext = true;
+          tickerPool.push(...s.value.items.slice(0, 4));
+          if (s.value.items.length && heroPool.length < 5) heroPool.push(...s.value.items.slice(0, 3));
+          if (s.value.layout === "strip") sectionsHtml += renderHorizontalSection(s.value.title, s.value.items, s.value.id);
+          else sectionsHtml += renderSection(s.value.title, s.value.items, s.value.id, ok === 1, Boolean(s.value.ranked));
+        }
+      }
+
+      const tickerText = tickerPool.slice(0, 12).map((x) => `${x.source.toUpperCase()} · ${x.title}`).join("   /   ");
+      let filterHtml = "";
+      if (t === "all") {
+        const srcs = [["all", "Semua"], ["Otakudesu", "Otakudesu"], ["Samehadaku", "Samehadaku"], ["Donghua", "Donghua"], ["Shinigami", "Shinigami"]];
+        filterHtml = `<div class="chip-row"><span class="chip-label">Sumber</span>${srcs.map(([v, l]) => `<button class="chip ${sf === v ? "active" : ""}" data-src="${v}">${v === "all" ? "" : sourceLogoHtml(v)}${l}</button>`).join("")}</div>`;
+      } else if (t === "anime") {
+        const srcs = [["all", "Semua Anime"], ["Otakudesu", "Otakudesu"], ["Samehadaku", "Samehadaku"]];
+        filterHtml = `<div class="chip-row"><span class="chip-label">Katalog</span>${[["ongoing","Ongoing"],["completed","Completed"],["movies","Movies (Samehadaku)"],["schedule","Jadwal Rilis"]].map(([v,l]) => `<button class="chip ${state.subTab === v ? "active" : ""}" data-sub="${v}">${l}</button>`).join("")}</div>
+          <div class="chip-row"><span class="chip-label">Sumber</span>${srcs.map(([v, l]) => `<button class="chip ${sf === v ? "active" : ""}" data-src="${v}">${v === "all" ? "" : sourceLogoHtml(v)}${l}</button>`).join("")}</div>`;
+        if (state.animeGenres.length) filterHtml += `<div class="chip-row"><span class="chip-label">Genre</span><button class="chip ${state.genreFilter === "all" ? "active" : ""}" data-genre="all">Semua</button>${state.animeGenres.map((g) => `<button class="chip ${state.genreFilter === g.slug ? "active" : ""}" data-genre="${esc(g.slug)}">${esc(g.label)}</button>`).join("")}</div>`;
+      } else if (t === "donghua") {
+        filterHtml = `<div class="chip-row"><span class="chip-label">Katalog</span>${[["latest","Terbaru"],["ongoing","Ongoing"],["completed","Completed"]].map(([v,l]) => `<button class="chip ${state.subTab === v ? "active" : ""}" data-sub="${v}">${l}</button>`).join("")}</div>`;
+      } else if (t === "manhwa") {
+        filterHtml = `<div class="chip-row"><span class="chip-label">Urutkan</span>${[["latest","Terbaru"],["bookmark","Populer"],["rating","Rating"]].map(([v,l]) => `<button class="chip ${state.sortFilter === v ? "active" : ""}" data-sort="${v}">${l}</button>`).join("")}</div>
+          <div class="chip-row"><span class="chip-label">Format</span>${MANHWA_FORMATS.map((f) => `<button class="chip ${state.formatFilter === f ? "active" : ""}" data-fmt="${f}">${FLAG_ICONS[f] || ""}${f === "all" ? "Semua" : f[0].toUpperCase() + f.slice(1)}</button>`).join("")}
+          <span class="chip-label" style="margin-left:8px;">Status</span>${[["all","Semua"],["1","Ongoing"],["2","Completed"]].map(([v,l]) => `<button class="chip ${state.statusFilter === v ? "active" : ""}" data-st="${v}">${l}</button>`).join("")}</div>
+          <div class="chip-row"><span class="chip-label">Genre</span>${MANHWA_GENRES.map((g) => `<button class="chip ${state.genreFilter === g ? "active" : ""}" data-genre="${g}">${g === "all" ? "Semua" : g[0].toUpperCase() + g.slice(1).replace("-", " ")}</button>`).join("")}</div>`;
+      }
+
+      const showPager = t !== "all" && (p > 1 || canNext);
+      if (t === "all") {
+        const allItems = Object.values(state.cache).flat();
+        const shList = state.cache["sh"] || [];
+        const otkList = state.cache["otk"] || [];
+        const smhList = state.cache["smh"] || [];
+        const dhList = state.cache["dh"] || [];
+        const mixedPopular = [];
+        for (let i = 0; i < 4; i++) {
+          if (shList[i]) mixedPopular.push(shList[i]);
+          if (otkList[i]) mixedPopular.push(otkList[i]);
+          if (dhList[i]) mixedPopular.push(dhList[i]);
+          if (smhList[i] && mixedPopular.length < 10) mixedPopular.push(smhList[i]);
+        }
+        const popPools = {
+          all: mixedPopular.length ? mixedPopular.slice(0, 8) : allItems.slice(0, 8),
+          komik: shList.slice(0, 8),
+          anime: [...otkList.slice(0, 5), ...smhList.slice(0, 5)].slice(0, 8),
+          donghua: dhList.slice(0, 8),
+        };
+        const activePop = state.popTab && popPools[state.popTab] ? state.popTab : "all";
+        const popularList = popPools[activePop].length ? popPools[activePop] : popPools.all;
+        const topTen = (otkList.length ? otkList : allItems).slice(0, 10);
+        const recentStrip = (smhList.length ? smhList : allItems).slice(0, 12);
+        state.cache["side_pop"] = popularList;
+        state.cache["top_10"] = topTen;
+        state.cache["recent_h"] = recentStrip;
+        state.cache["hero_strip"] = allItems.slice(0, 8);
+
+        appEl.innerHTML = `
+          ${tickerText ? `<div class="ticker"><div class="ticker-track">${esc(tickerText)}   /   ${esc(tickerText)}</div></div>` : ""}
+          ${filterHtml ? `<div class="filter-bar">${filterHtml}</div>` : ""}
+          <div class="editorial-grid">
+            <div>
+              <section class="hero" id="hero"></section>
+              ${renderHorizontalSection("Baru Diperbarui", recentStrip, "recent_h")}
+              ${renderSection("Top 10 · Anime &amp; Komik", topTen, "top_10", false, true)}
+              ${sectionsHtml || `<div class="empty">Gagal memuat sumber.</div>`}
+            </div>
+            <aside class="sidebar-panel">
+              <div class="section-head" style="margin-bottom:8px;"><h2>Most Popular</h2><span id="popLabel">${activePop === "all" ? "Lintas Sumber" : activePop[0].toUpperCase() + activePop.slice(1)}</span></div>
+              <div class="chip-row" style="margin-bottom:10px;">
+                ${[["all","Semua"],["komik","Komik"],["anime","Anime"],["donghua","Donghua"]].map(([v,l]) => `<button class="chip ${activePop === v ? "active" : ""}" data-poptab="${v}" style="height:24px;font-size:11px;padding:0 9px;">${l}</button>`).join("")}
+              </div>
+              <div class="mini-list" id="popListEl">${popularList.map((it, i) => miniItemHtml(it, i, "side_pop")).join("")}</div>
+            </aside>
+          </div>`;
+
+        appEl.querySelectorAll("[data-poptab]").forEach((btn) => {
+          btn.onclick = () => {
+            const key = btn.dataset.poptab;
+            state.popTab = key;
+            const list = popPools[key]?.length ? popPools[key] : popPools.all;
+            state.cache["side_pop"] = list;
+            document.getElementById("popLabel").textContent = key === "all" ? "Lintas Sumber" : key[0].toUpperCase() + key.slice(1);
+            appEl.querySelectorAll("[data-poptab]").forEach((b) => b.classList.toggle("active", b.dataset.poptab === key));
+            const listEl = document.getElementById("popListEl");
+            listEl.innerHTML = list.map((it, i) => miniItemHtml(it, i, "side_pop")).join("");
+            listEl.querySelectorAll(".mini-item").forEach((el) => {
+              el.onclick = () => {
+                hideHoverCard();
+                const item = state.cache["side_pop"]?.[Number(el.dataset.idx)];
+                if (item) openItemPage(item);
+              };
+            });
+          };
+        });
+      } else {
+        appEl.innerHTML = `
+          ${filterHtml ? `<div class="filter-bar">${filterHtml}</div>` : ""}
+          <div class="status-strip"><span><span class="status-dot"></span>${ok}/${jobs.length} sumber online · cached</span><button class="btn btn-sm" id="refreshBtn">Muat ulang</button></div>
+          ${sectionsHtml || `<div class="empty">Gagal memuat sumber.</div>`}
+          ${showPager ? `<div style="display:flex;justify-content:center;align-items:center;gap:10px;margin-top:24px;">
+            <button class="btn" id="pgPrev" ${p <= 1 ? "disabled" : ""}>← Sebelumnya</button>
+            <span class="pill">Halaman ${p}</span>
+            <button class="btn btn-primary" id="pgNext" ${!canNext ? "disabled" : ""}>Berikutnya →</button>
+          </div>` : ""}`;
+      }
+
+      if (t === "all") {
+        state.heroItems = heroPool.slice(0, 5);
+        state.heroIdx = 0;
+        drawHero();
+        if (state.heroItems.length > 1) state.heroTimer = setInterval(() => { state.heroIdx = (state.heroIdx + 1) % state.heroItems.length; drawHero(); }, 6500);
+      }
+
+      appEl.querySelectorAll("[data-src]").forEach((b) => b.onclick = () => { state.sourceFilter = b.dataset.src; state.genreFilter = "all"; state.page = 1; renderHomeView(); });
+      appEl.querySelectorAll("[data-sub]").forEach((b) => b.onclick = () => { state.subTab = b.dataset.sub; state.genreFilter = "all"; state.page = 1; renderHomeView(); });
+      appEl.querySelectorAll("[data-sort]").forEach((b) => b.onclick = () => { state.sortFilter = b.dataset.sort; state.page = 1; renderHomeView(); });
+      appEl.querySelectorAll("[data-st]").forEach((b) => b.onclick = () => { state.statusFilter = b.dataset.st; state.page = 1; renderHomeView(); });
+      appEl.querySelectorAll("[data-genre]").forEach((b) => b.onclick = () => { state.genreFilter = b.dataset.genre; state.page = 1; renderHomeView(); });
+      appEl.querySelectorAll("[data-fmt]").forEach((b) => b.onclick = () => { state.formatFilter = b.dataset.fmt; state.page = 1; renderHomeView(); });
+      const prevBtn = document.getElementById("pgPrev"); if (prevBtn) prevBtn.onclick = () => { if (state.page > 1) { state.page--; window.scrollTo(0, 0); renderHomeView(); } };
+      const nextBtn = document.getElementById("pgNext"); if (nextBtn) nextBtn.onclick = () => { state.page++; window.scrollTo(0, 0); renderHomeView(); };
+      const rfBtn = document.getElementById("refreshBtn"); if (rfBtn) rfBtn.onclick = () => renderHomeView();
+      bindGridClicks();
+      animateIn(".card");
+    }
+
+    function drawHero() {
+      const heroEl = document.getElementById("hero");
+      if (!heroEl) return;
+      const it = state.heroItems[state.heroIdx];
+      if (!it) { heroEl.hidden = true; return; }
+      const words = it.title.split(" ").slice(0, 8).map((w) => `<span class="word">${esc(w)}</span>`).join("");
+      heroEl.innerHTML = `
+        <img class="hero-bg" src="${esc(proxyImg(it.img))}" alt="" decoding="async" />
+        <div class="hero-scrim"></div>
+        <div class="hero-inner">
+          <div class="hero-copy">
+            <div class="hero-meta">${sourceLogoHtml(it.source)}${esc(it.source)} · IN-APP · ZERO ADS</div>
+            <h1 class="hero-title">${words}</h1>
+            <div class="hero-sub">${esc(it.sub)}</div>
+            <div class="hero-actions">
+              <button class="btn btn-primary" id="heroOpen">${it.kind === "manhwa" ? "Baca sekarang" : "Tonton sekarang"}</button>
+              <button class="btn" id="heroSave">${isBookmarked(it) ? "Tersimpan" : "Simpan"}</button>
+            </div>
+          </div>
+          <img class="hero-poster" src="${esc(proxyImg(it.img))}" alt="${esc(it.title)}" fetchpriority="high" />
+        </div>
+        <div class="hero-nav">
+          <div class="hero-dots">${state.heroItems.map((_, i) => `<button class="dot ${i === state.heroIdx ? "active" : ""}" data-dot="${i}" aria-label="Slide ${i + 1}"></button>`).join("")}</div>
+          <button class="icon-btn" id="heroPrev" aria-label="Sebelumnya">‹</button>
+          <button class="icon-btn" id="heroNext" aria-label="Berikutnya">›</button>
+        </div>`;
+      document.getElementById("heroOpen").onclick = () => openItemPage(it);
+      document.getElementById("heroSave").onclick = () => { toggleBookmark(it); drawHero(); };
+      document.getElementById("heroPrev").onclick = () => { state.heroIdx = (state.heroIdx - 1 + state.heroItems.length) % state.heroItems.length; drawHero(); };
+      document.getElementById("heroNext").onclick = () => { state.heroIdx = (state.heroIdx + 1) % state.heroItems.length; drawHero(); };
+      heroEl.querySelectorAll("[data-dot]").forEach((d) => d.onclick = () => { state.heroIdx = Number(d.dataset.dot); drawHero(); });
+      if (window.gsap && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        gsap.fromTo(heroEl.querySelectorAll(".hero-title .word"), { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.36, stagger: 0.03, ease: "power3.out" });
+      }
+    }
+
+    const hoverCardEl = document.getElementById("hoverCard");
+    const hoverCache = new Map();
+    let hoverTimer = null;
+    const canHover = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
+    function hideHoverCard() {
+      clearTimeout(hoverTimer);
+      hoverCardEl.classList.remove("show");
+    }
+
+    function positionHoverCard(rect) {
+      const w = 280, gap = 12;
+      let left = rect.right + gap;
+      if (left + w > window.innerWidth - 12) left = rect.left - w - gap;
+      if (left < 12) left = 12;
+      let top = rect.top;
+      const maxTop = window.innerHeight - hoverCardEl.offsetHeight - 16;
+      if (top > maxTop) top = Math.max(12, maxTop);
+      hoverCardEl.style.left = `${left}px`;
+      hoverCardEl.style.top = `${top}px`;
+    }
+
+    async function showHoverPreview(card, item) {
+      if (!canHover() || !item) return;
+      const rect = card.getBoundingClientRect();
+      const key = `${item.source}:${item.id}`;
+      let info = hoverCache.get(key);
+
+      if (!info) {
+        info = {
+          title: item.title,
+          desc: item.raw?.description || "",
+          rating: item.raw?.user_rate || item.raw?.score || "",
+          status: item.raw?.status === 1 ? "Ongoing" : item.raw?.status === 2 ? "Completed" : (item.raw?.status || ""),
+          chips: item.sub ? [item.sub] : [],
+        };
+        if (item.source === "Shinigami" && !info.desc) {
+          try {
+            const res = await fetch(`${API_BASE}/api/manhwa/shinigami/${encodeURIComponent(item.id)}`).then((r) => r.ok ? r.json() : null);
+            if (res?.detail) info.desc = res.detail.description || "";
+            if (Array.isArray(res?.chapters) && res.chapters.length) {
+              info.chips = res.chapters.slice(0, 3).map((c) => `Ch ${c.chapter_number}`);
+            }
+          } catch {}
+        } else if (item.source === "Otakudesu" && !info.desc) {
+          try {
+            const res = await fetch(`${API_BASE}/api/anime/otakudesu/detail/${encodeURIComponent(item.id)}`).then((r) => r.ok ? r.json() : null);
+            const d = res?.data;
+            if (d) {
+              info.desc = d.synopsis?.paragraphs?.join(" ") || "";
+              info.status = d.status || info.status;
+              if (Array.isArray(d.episodeList) && d.episodeList.length) {
+                info.chips = d.episodeList.slice(0, 3).map((e) => e.eps ? `Ep ${e.eps}` : (e.title || ""));
+              }
+            }
+          } catch {}
+        }
+        hoverCache.set(key, info);
+      }
+
+      if (!card.matches(":hover")) return;
+      hoverCardEl.innerHTML = `
+        <h4>${esc(info.title)}</h4>
+        <div class="hc-meta">
+          <span class="pill">${sourceLogoHtml(item.source)}${esc(item.source)}</span>
+          ${info.status ? `<span class="pill ok">${esc(info.status)}</span>` : ""}
+          ${info.rating ? `<span class="pill">★ ${esc(info.rating)}</span>` : ""}
+        </div>
+        <p>${esc(info.desc || "Klik untuk membuka halaman detail lengkap.")}</p>
+        ${info.chips.length ? `<div class="hc-chs">${info.chips.map((c) => `<span>${esc(c)}</span>`).join("")}</div>` : ""}`;
+      hoverCardEl.classList.add("show");
+      positionHoverCard(rect);
+    }
+
+    function bindGridClicks() {
+      appEl.querySelectorAll(".card, .mini-item").forEach((card) => {
+        card.onclick = () => {
+          hideHoverCard();
+          const item = state.cache[card.dataset.section]?.[Number(card.dataset.idx)];
+          if (item) openItemPage(item);
+        };
+        if (card.classList.contains("card") && canHover()) {
+          card.addEventListener("mouseenter", () => {
+            clearTimeout(hoverTimer);
+            const item = state.cache[card.dataset.section]?.[Number(card.dataset.idx)];
+            hoverTimer = setTimeout(() => showHoverPreview(card, item), 380);
+          });
+          card.addEventListener("mouseleave", hideHoverCard);
+        }
+      });
+    }
+
+    function openItemPage(item) {
+      pushHistory(item);
+      track("click", item.source, item.title);
+      if (item.source === "Otakudesu") go(`#/detail/otakudesu/${encodeURIComponent(item.id)}`);
+      else if (item.source === "Samehadaku") go(`#/detail/samehadaku/${encodeURIComponent(item.id)}`);
+      else if (item.source === "Donghua") go(`#/detail/donghua/${encodeURIComponent(item.id)}`);
+      else if (item.source === "Shinigami") go(`#/detail/shinigami/${encodeURIComponent(item.id)}`);
+      else if (item.source === "LK21") go(`#/detail/lk21/${encodeURIComponent(item.id)}`);
+      else if (item.source === "DramaBox") go(`#/detail/dramabox/${encodeURIComponent(item.id)}`);
+    }
+
+    /* ---------------- STREAM EXTRACTOR + VIDEO PLAYER ---------------- */
+    async function loadHlsScript() {
+      if (window.Hls) return;
+      await new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = "https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js";
+        s.onload = resolve; s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+
+    async function mountStream(shell, badgeEl, embedUrl, posKey, onEnded) {
+      destroyPlayer();
+      shell.innerHTML = loadingHtml("Mengekstrak stream bebas iklan...");
+      badgeEl.textContent = "Memuat...";
+      const prefs = getPrefs();
+      const safeIframe = (url) =>
+        `<iframe src="${esc(url)}" sandbox="allow-scripts allow-same-origin allow-forms allow-presentation" referrerpolicy="no-referrer" allowfullscreen allow="autoplay; fullscreen"></iframe>`;
+      const bindVideo = (v) => {
+        v.playbackRate = Number(prefs.speed || 1);
+        const savedSec = getPos(posKey);
+        if (savedSec > 5) {
+          v.addEventListener("loadedmetadata", () => {
+            if (savedSec < v.duration - 10) {
+              v.currentTime = savedSec;
+              showToast(`Melanjutkan dari ${Math.floor(savedSec / 60)}:${String(savedSec % 60).padStart(2, "0")}`);
+            }
+          }, { once: true });
+        }
+        let lastSave = 0;
+        v.addEventListener("timeupdate", () => {
+          const now = Date.now();
+          if (now - lastSave > 5000) { lastSave = now; savePos(posKey, v.currentTime); }
+        });
+        if (onEnded) v.addEventListener("ended", onEnded);
+      };
+
+      try {
+        const ext = await getJson(`/api/video-extract?url=${encodeURIComponent(embedUrl)}`);
+        if (ext.type === "mp4" && ext.url) {
+          shell.innerHTML = `<video controls autoplay playsinline src="${esc(ext.url)}"></video>`;
+          badgeEl.innerHTML = `Direct MP4 · Bebas Iklan · <a href="${esc(ext.url)}" download target="_blank" rel="noreferrer" style="color:#fff;text-decoration:underline;margin-left:4px;">Download</a>`;
+          badgeEl.className = "pill ok";
+          bindVideo(shell.querySelector("video"));
+        } else if (ext.type === "hls" && ext.url) {
+          shell.innerHTML = `<video controls autoplay playsinline></video>`;
+          const video = shell.querySelector("video");
+          await loadHlsScript();
+          if (window.Hls && Hls.isSupported()) {
+            const hls = new Hls({ maxBufferLength: 30 });
+            hls.loadSource(ext.url);
+            hls.attachMedia(video);
+            state.hlsInstance = hls;
+          } else { video.src = ext.url; }
+          badgeEl.textContent = "HLS · Bebas Iklan";
+          badgeEl.className = "pill ok";
+          bindVideo(video);
+        } else {
+          const finalUrl = ext.url || embedUrl;
+          shell.innerHTML = safeIframe(finalUrl);
+          badgeEl.textContent = ext.source ? `${ext.source} · Anti-Popup` : "Embed · Anti-Popup";
+          badgeEl.className = "pill warn";
+        }
+      } catch {
+        shell.innerHTML = safeIframe(embedUrl);
+        badgeEl.textContent = "Embed · Anti-Popup";
+        badgeEl.className = "pill warn";
+      }
+    }
+
+    /* ---------------- FULL ANIME WATCH PAGE ---------------- */
+    async function renderAnimePage(source, id) {
+      destroyPlayer();
+      clearInterval(state.heroTimer);
+      window.scrollTo(0, 0);
+      appEl.innerHTML = loadingHtml("Memuat halaman detail...");
+
+      try {
+        const isOtk = source === "otakudesu";
+        const res = await getJson(isOtk ? `/api/anime/otakudesu/detail/${encodeURIComponent(id)}` : `/api/anime/samehadaku/detail/${encodeURIComponent(id)}`);
+        const d = res.data || {};
+        const eps = Array.isArray(d.episodeList) ? d.episodeList : [];
+        const srcName = isOtk ? "Otakudesu" : "Samehadaku";
+        const item = { source: srcName, kind: "anime", id, title: d.title || id, img: d.poster || "", sub: d.status || `${eps.length} ep` };
+        let currentIdx = 0;
+        let sortDesc = true;
+        let epQuery = "";
+
+        const draw = () => {
+          const prefs = getPrefs();
+          const filtered = eps.map((e, origIdx) => ({ e, origIdx }))
+            .filter(({ e }) => !epQuery || String(e.eps || e.title || "").toLowerCase().includes(epQuery.toLowerCase()));
+          const ordered = sortDesc ? filtered : [...filtered].reverse();
+
+          appEl.innerHTML = `
+            <div class="page-head">
+              <div class="breadcrumb">
+                <button class="btn btn-sm" id="backHomeBtn">← Kembali</button>
+                <span>/</span><span>${sourceLogoHtml(srcName)} ${esc(srcName)}</span><span>/</span><strong>${esc(item.title)}</strong>
+              </div>
+              <div class="player-ctrl-group">
+                <button class="btn btn-sm ${isBookmarked(item) ? "btn-primary" : ""}" id="pgSaveBtn">${isBookmarked(item) ? "Tersimpan" : "Simpan"}</button>
+                <button class="btn btn-sm" id="pgShareBtn">Salin link</button>
+              </div>
+            </div>
+
+            <div class="detail-layout ${state.theatre ? "theatre" : ""}">
+              <div class="panel">
+                <div class="player-shell" id="pShell"><div class="empty">Pilih episode di sebelah kanan untuk mulai menonton.</div></div>
+                <div class="player-controls">
+                  <div class="player-ctrl-group">
+                    <span class="pill" id="streamBadge">Siap</span>
+                    <button class="btn btn-sm" id="prevEpBtn" ${currentIdx >= eps.length - 1 ? "disabled" : ""}>← Prev Ep</button>
+                    <button class="btn btn-sm btn-primary" id="nextEpBtn" ${currentIdx <= 0 ? "disabled" : ""}>Next Ep →</button>
+                  </div>
+                  <div class="player-ctrl-group">
+                    <select class="ctrl" id="speedSel" title="Kecepatan">
+                      ${[0.75, 1, 1.25, 1.5, 2].map((sp) => `<option value="${sp}" ${Number(prefs.speed) === sp ? "selected" : ""}>${sp}×</option>`).join("")}
+                    </select>
+                    <button class="btn btn-sm ${prefs.autoplay ? "btn-active" : ""}" id="autoPlayBtn">Auto-Next</button>
+                    <button class="btn btn-sm ${state.theatre ? "btn-active" : ""}" id="theatreBtn">Theatre</button>
+                  </div>
+                </div>
+                <div class="server-box" id="srvBox"></div>
+
+                <div class="detail-banner" style="margin-top:20px;margin-bottom:0;">
+                  <img class="detail-cover" src="${esc(proxyImg(item.img))}" alt="${esc(item.title)}" />
+                  <div class="detail-meta">
+                    <h1>${esc(item.title)}</h1>
+                    <div class="pill-row">
+                      <span class="pill ok">${esc(d.status || "Ongoing")}</span>
+                      ${d.score ? `<span class="pill">★ ${esc(d.score)}</span>` : ""}
+                      <span class="pill">${eps.length} episode</span>
+                    </div>
+                    <p>${esc(d.synopsis?.paragraphs?.join(" ") || "Belum ada sinopsis.")}</p>
+                  </div>
+                </div>
+              </div>
+
+              <aside class="panel">
+                <div class="section-head" style="margin-bottom:10px;"><h2>Daftar Episode</h2><span>${eps.length}</span></div>
+                <div class="ep-toolbar">
+                  <input class="search-input" id="epSearch" placeholder="Cari ep..." value="${esc(epQuery)}" style="height:30px;font-size:12px;" />
+                  <button class="btn btn-sm" id="epSortBtn">${sortDesc ? "Terbaru" : "Terlama"}</button>
+                </div>
+                <div class="ep-list" id="epList">
+                  ${ordered.map(({ e, origIdx }) => {
+                    const label = e.eps ? `Ep ${e.eps}` : (e.title || `#${origIdx + 1}`);
+                    const wk = `${srcName}:${id}:${e.episodeId}`;
+                    const cls = origIdx === currentIdx ? "current" : (isWatched(wk) ? "watched" : "");
+                    return `<button class="btn btn-sm ep-btn ${cls}" data-origidx="${origIdx}">${esc(label)}</button>`;
+                  }).join("")}
+                </div>
+              </aside>
+            </div>`;
+
+          document.getElementById("backHomeBtn").onclick = () => go("#/anime");
+          document.getElementById("pgSaveBtn").onclick = () => { toggleBookmark(item); draw(); };
+          document.getElementById("pgShareBtn").onclick = () => { navigator.clipboard?.writeText(location.href); showToast("Link disalin"); };
+          document.getElementById("theatreBtn").onclick = () => { state.theatre = !state.theatre; playEp(currentIdx, false); };
+          document.getElementById("autoPlayBtn").onclick = () => { setPref("autoplay", !getPrefs().autoplay); showToast(getPrefs().autoplay ? "Auto-Next aktif" : "Auto-Next mati"); draw(); };
+          document.getElementById("speedSel").onchange = (e) => {
+            setPref("speed", Number(e.target.value));
+            const v = appEl.querySelector("video");
+            if (v) v.playbackRate = Number(e.target.value);
+          };
+          document.getElementById("epSortBtn").onclick = () => { sortDesc = !sortDesc; draw(); };
+          document.getElementById("epSearch").oninput = (e) => { epQuery = e.target.value; draw(); };
+          document.getElementById("prevEpBtn").onclick = () => { if (currentIdx < eps.length - 1) playEp(currentIdx + 1, true); };
+          document.getElementById("nextEpBtn").onclick = () => { if (currentIdx > 0) playEp(currentIdx - 1, true); };
+          appEl.querySelectorAll("[data-origidx]").forEach((b) => b.onclick = () => playEp(Number(b.dataset.origidx), true));
+        };
+
+        const playEp = async (idx, shouldPush = true) => {
+          currentIdx = idx;
+          const ep = eps[idx];
+          if (!ep) return;
+          const epLabel = ep.eps ? `Ep ${ep.eps}` : (ep.title || `Ep ${idx + 1}`);
+          const wk = `${srcName}:${id}:${ep.episodeId}`;
+          if (shouldPush) { markWatched(wk); pushHistory(item, epLabel); track("watch", srcName, item.title, epLabel); }
+          draw();
+
+          const pShell = document.getElementById("pShell");
+          const badge = document.getElementById("streamBadge");
+          const srvBox = document.getElementById("srvBox");
+          pShell.innerHTML = `<div class="empty">Memuat server ${esc(epLabel)}...</div>`;
+
+          try {
+            const epRes = await getJson(isOtk ? `/api/anime/otakudesu/episode/${encodeURIComponent(ep.episodeId)}` : `/api/anime/samehadaku/episode/${encodeURIComponent(ep.episodeId)}`);
+            const ed = epRes.data || {};
+            const onEnded = () => { if (getPrefs().autoplay && currentIdx > 0) playEp(currentIdx - 1, true); };
+
+            const qualities = ed.server?.qualities || [];
+            if (qualities.some((q) => (q.serverList || []).length)) {
+              const serverApi = isOtk ? "/api/anime/otakudesu/server/" : "/api/anime/samehadaku/server/";
+              let autoId = "";
+              srvBox.innerHTML = qualities.filter((q) => (q.serverList || []).length).map((q) => `
+                <div class="server-row"><span class="server-label">${esc(q.title === "unknown" ? "HD" : q.title)}</span>
+                  ${(q.serverList || []).map((s) => {
+                    const lower = String(s.title || "").toLowerCase();
+                    if ((lower.includes("filedon") || lower.includes("vip hd")) && (q.title.includes("720") || q.title.includes("480") || !autoId)) autoId = s.serverId;
+                    return `<button class="btn btn-sm" data-srvid="${esc(s.serverId)}" data-srvlabel="${esc(q.title + ' ' + s.title)}">${esc(s.title)}</button>`;
+                  }).join("")}
+                </div>`).join("");
+
+              srvBox.querySelectorAll("[data-srvid]").forEach((btn) => {
+                btn.onclick = async () => {
+                  srvBox.querySelectorAll("[data-srvid]").forEach((x) => x.classList.remove("btn-active"));
+                  btn.classList.add("btn-active");
+                  const sr = await getJson(`${serverApi}${encodeURIComponent(btn.dataset.srvid)}`);
+                  if (sr?.data?.url) mountStream(pShell, badge, sr.data.url, wk, onEnded);
+                };
+              });
+
+              if (autoId) {
+                const activeBtn = srvBox.querySelector(`[data-srvid="${autoId}"]`);
+                if (activeBtn) activeBtn.classList.add("btn-active");
+                const sr = await getJson(`${serverApi}${encodeURIComponent(autoId)}`);
+                if (sr?.data?.url) mountStream(pShell, badge, sr.data.url, wk, onEnded);
+              } else if (ed.defaultStreamingUrl) {
+                mountStream(pShell, badge, ed.defaultStreamingUrl, wk, onEnded);
+              }
+            } else if (ed.defaultStreamingUrl) {
+              srvBox.innerHTML = "";
+              mountStream(pShell, badge, ed.defaultStreamingUrl, wk, onEnded);
+            } else {
+              srvBox.innerHTML = "";
+              pShell.innerHTML = `<div class="empty">Stream tidak tersedia.</div>`;
+            }
+          } catch (e) {
+            pShell.innerHTML = `<div class="empty">Gagal memuat episode: ${esc(e.message)}</div>`;
+          }
+        };
+
+        draw();
+        if (eps.length) playEp(0, false);
+        animateIn(".panel");
+      } catch (e) {
+        appEl.innerHTML = `<div class="empty">Gagal memuat detail: ${esc(e.message)}</div>`;
+      }
+    }
+
+    /* ---------------- FULL DONGHUA WATCH PAGE ---------------- */
+    async function renderDonghuaPage(slug) {
+      destroyPlayer();
+      clearInterval(state.heroTimer);
+      window.scrollTo(0, 0);
+      appEl.innerHTML = loadingHtml("Memuat player Donghua...");
+      try {
+        const res = await getJson(`/api/donghua/episode/${encodeURIComponent(slug)}`);
+        const servers = res?.streaming?.servers || [];
+        const rawEps = Array.isArray(res?.episodes_list) ? res.episodes_list : [];
+        const parseEpMeta = (e) => {
+          const s = String(e.episode || e.title || e.slug || "");
+          const sm = s.match(/season\s*(\d+)/i) || s.match(/\bs(\d+)\b/i);
+          const em = s.match(/episode\s*(\d+(?:\.\d+)?)/i) || s.match(/ep\s*(\d+(?:\.\d+)?)/i);
+          return {
+            season: sm ? Number(sm[1]) : 1,
+            ep: em ? Number(em[1]) : 0,
+            raw: s,
+          };
+        };
+        const hasMultiSeason = new Set(rawEps.map((e) => parseEpMeta(e).season)).size > 1;
+        const eps = [...rawEps].sort((a, b) => {
+          const ma = parseEpMeta(a), mb = parseEpMeta(b);
+          if (ma.season !== mb.season) return mb.season - ma.season;
+          return mb.ep - ma.ep;
+        });
+        const cleanIdx = servers.findIndex((s) => !/\[ads\]/i.test(String(s.name || "")));
+        const defaultIdx = cleanIdx >= 0 ? cleanIdx : 0;
+        const mainUrl = servers[defaultIdx]?.url || res?.streaming?.main_url?.url || "";
+        const title = res?.episode || slug;
+        const curIdx = eps.findIndex((e) => e.slug === slug);
+        const shortEp = (e) => {
+          const m = parseEpMeta(e);
+          const base = m.ep ? `Episode ${String(m.ep).padStart(2, "0")}` : m.raw.replace(/subtitle indonesia/i, "").trim();
+          return hasMultiSeason ? `S${m.season} · ${base}` : base;
+        };
+
+        appEl.innerHTML = `
+          <div class="page-head">
+            <div class="breadcrumb"><button class="btn btn-sm" id="backDh">← Kembali</button><span>/</span><span>${sourceLogoHtml("Donghua")} Donghua</span><span>/</span><strong>${esc(title)}</strong></div>
+          </div>
+          <div class="detail-layout ${state.theatre ? "theatre" : ""}" id="dhLayout">
+            <div class="panel">
+              <div class="player-shell" id="pShell"></div>
+              <div class="player-controls">
+                <div class="player-ctrl-group">
+                  <span class="pill" id="streamBadge">Memuat...</span>
+                  <button class="btn btn-sm" id="dhPrevBtn" ${curIdx < 0 || curIdx >= eps.length - 1 ? "disabled" : ""}>← Prev Ep</button>
+                  <button class="btn btn-sm btn-primary" id="dhNextBtn" ${curIdx <= 0 ? "disabled" : ""}>Next Ep →</button>
+                </div>
+                <button class="btn btn-sm ${state.theatre ? "btn-active" : ""}" id="dhTheatreBtn">Theatre</button>
+              </div>
+              <div class="server-box"><div class="server-row"><span class="server-label">Server</span>${servers.map((s, i) => `<button class="btn btn-sm ${i === defaultIdx ? "btn-active" : ""}" data-dhurl="${esc(s.url)}">${esc(s.name)}</button>`).join("")}</div></div>
+            </div>
+            <aside class="panel">
+              <div class="section-head" style="margin-bottom:10px;"><h2>Daftar Episode</h2><span>${eps.length}</span></div>
+              <div class="dh-ep-list">${eps.map((e) => {
+                const rawLabel = e.episode || e.title || e.slug;
+                const isCur = e.slug === slug;
+                return `<button class="dh-ep-btn ${isCur ? "current" : ""}" data-dhslug="${esc(e.slug)}" title="${esc(rawLabel)}">
+                  <span>${esc(shortEp(e))}</span>
+                  ${isCur ? `<span style="font-family:var(--mono);font-size:10px;">Aktif</span>` : ""}
+                </button>`;
+              }).join("")}</div>
+            </aside>
+          </div>`;
+        document.getElementById("backDh").onclick = () => go("#/donghua");
+        document.getElementById("dhTheatreBtn").onclick = () => {
+          state.theatre = !state.theatre;
+          document.getElementById("dhLayout").classList.toggle("theatre", state.theatre);
+          document.getElementById("dhTheatreBtn").classList.toggle("btn-active", state.theatre);
+        };
+        document.getElementById("dhPrevBtn").onclick = () => { if (curIdx >= 0 && curIdx < eps.length - 1) go(`#/detail/donghua/${encodeURIComponent(eps[curIdx + 1].slug)}`); };
+        document.getElementById("dhNextBtn").onclick = () => { if (curIdx > 0) go(`#/detail/donghua/${encodeURIComponent(eps[curIdx - 1].slug)}`); };
+        const pShell = document.getElementById("pShell");
+        const badge = document.getElementById("streamBadge");
+        if (mainUrl) mountStream(pShell, badge, mainUrl, `Donghua:${slug}`);
+        appEl.querySelectorAll("[data-dhurl]").forEach((b) => b.onclick = () => {
+          appEl.querySelectorAll("[data-dhurl]").forEach((x) => x.classList.remove("btn-active"));
+          b.classList.add("btn-active");
+          mountStream(pShell, badge, b.dataset.dhurl, `Donghua:${slug}`);
+        });
+        appEl.querySelectorAll("[data-dhslug]").forEach((b) => b.onclick = () => go(`#/detail/donghua/${encodeURIComponent(b.dataset.dhslug)}`));
+      } catch (e) {
+        appEl.innerHTML = `<div class="empty">Gagal memuat Donghua: ${esc(e.message)}</div>`;
+      }
+    }
+
+    /* ---------------- FULL DRAMABOX WATCH PAGE ---------------- */
+    async function renderDramaBoxPage(id) {
+      destroyPlayer();
+      clearInterval(state.heroTimer);
+      window.scrollTo(0, 0);
+      appEl.innerHTML = loadingHtml("Memuat drama pendek DramaBox...");
+      try {
+        const res = await getJson(`/api/drama/info/${encodeURIComponent(id)}`);
+        const d = res?.data || {};
+        const book = d.book || d;
+        const chs = Array.isArray(d.chapters) ? d.chapters : (Array.isArray(d.chapterList) ? d.chapterList : []);
+        const title = book.bookName || book.title || id;
+        const poster = book.coverWap || book.cover || "";
+        const desc = book.introduction || book.intro || "";
+        const item = { source: "DramaBox", kind: "drama", id, title, img: poster, sub: `${chs.length} Ep` };
+        let curIdx = 0;
+
+        const playIdx = async (idx) => {
+          curIdx = idx;
+          const ch = chs[idx];
+          const label = `Ep ${idx + 1}`;
+          markWatched(`DramaBox:${id}:${idx}`);
+          pushHistory(item, label);
+          track("watch", "DramaBox", title, label);
+          draw();
+          const pShell = document.getElementById("pShell");
+          const badge = document.getElementById("streamBadge");
+          pShell.innerHTML = loadingHtml(`Memuat ${label}...`);
+          try {
+            const st = await getJson(`/api/drama/stream/${encodeURIComponent(id)}/${idx}`);
+            const c = st?.data?.chapter || {};
+            if (c.isLocked && !c.mp4) {
+              pShell.innerHTML = `<div class="empty">Episode ${idx + 1} terkunci (VIP) di sumber DramaBox.</div>`;
+              badge.textContent = "Terkunci"; badge.className = "pill warn";
+            } else if (c.mp4) {
+              pShell.innerHTML = `<video controls autoplay playsinline src="${esc(c.mp4)}"></video>`;
+              badge.innerHTML = `Direct 720p MP4 · Bebas Iklan · <a href="${esc(c.mp4)}" download target="_blank" rel="noreferrer" style="color:#fff;text-decoration:underline;margin-left:4px;">Download</a>`;
+              badge.className = "pill ok";
+              const v = pShell.querySelector("video");
+              v.playbackRate = Number(getPrefs().speed || 1);
+              v.addEventListener("ended", () => { if (getPrefs().autoplay && curIdx < chs.length - 1) playIdx(curIdx + 1); });
+            } else {
+              pShell.innerHTML = `<div class="empty">Stream tidak tersedia.</div>`;
+            }
+          } catch (e) {
+            pShell.innerHTML = `<div class="empty">Gagal memuat stream: ${esc(e.message)}</div>`;
+          }
+        };
+
+        const draw = () => {
+          appEl.innerHTML = `
+            <div class="page-head">
+              <div class="breadcrumb"><button class="btn btn-sm" id="backDr">← Kembali</button><span>/</span><span>DramaBox</span><span>/</span><strong>${esc(title)}</strong></div>
+              <button class="btn btn-sm ${isBookmarked(item) ? "btn-primary" : ""}" id="drSaveBtn">${isBookmarked(item) ? "Tersimpan" : "Simpan"}</button>
+            </div>
+            <div class="detail-layout">
+              <div class="panel">
+                <div class="player-shell" id="pShell"><div class="empty">Pilih episode untuk mulai menonton.</div></div>
+                <div class="player-controls">
+                  <div class="player-ctrl-group">
+                    <span class="pill" id="streamBadge">Siap</span>
+                    <button class="btn btn-sm" id="drPrev" ${curIdx <= 0 ? "disabled" : ""}>← Prev Ep</button>
+                    <button class="btn btn-sm btn-primary" id="drNext" ${curIdx >= chs.length - 1 ? "disabled" : ""}>Next Ep →</button>
+                  </div>
+                </div>
+                <div class="detail-banner" style="margin-top:18px;margin-bottom:0;">
+                  ${poster ? `<img class="detail-cover" src="${esc(proxyImg(poster))}" alt="${esc(title)}" />` : ""}
+                  <div class="detail-meta"><h1>${esc(title)}</h1><p>${esc(desc || "Drama pendek / Drama China subtitle Indonesia.")}</p><span class="pill ok">${chs.length} episode</span></div>
+                </div>
+              </div>
+              <aside class="panel">
+                <div class="section-head" style="margin-bottom:10px;"><h2>Episode</h2><span>${chs.length}</span></div>
+                <div class="ep-list">
+                  ${chs.map((c, i) => `<button class="btn btn-sm ep-btn ${i === curIdx ? "current" : (isWatched(`DramaBox:${id}:${i}`) ? "watched" : "")}" data-dridx="${i}">${i + 1}${c.isLocked ? " · VIP" : ""}</button>`).join("")}
+                </div>
+              </aside>
+            </div>`;
+          document.getElementById("backDr").onclick = () => go("#/drama");
+          document.getElementById("drSaveBtn").onclick = () => { toggleBookmark(item); draw(); };
+          document.getElementById("drPrev").onclick = () => { if (curIdx > 0) playIdx(curIdx - 1); };
+          document.getElementById("drNext").onclick = () => { if (curIdx < chs.length - 1) playIdx(curIdx + 1); };
+          appEl.querySelectorAll("[data-dridx]").forEach((b) => b.onclick = () => playIdx(Number(b.dataset.dridx)));
+        };
+
+        draw();
+        if (chs.length) playIdx(0);
+      } catch (e) {
+        appEl.innerHTML = `<div class="empty">Gagal memuat drama: ${esc(e.message)}</div>`;
+      }
+    }
+
+    /* ---------------- FULL LK21 FILM WATCH PAGE ---------------- */
+    async function renderLk21Page(slug) {
+      destroyPlayer();
+      clearInterval(state.heroTimer);
+      window.scrollTo(0, 0);
+      appEl.innerHTML = loadingHtml("Memuat film LK21...");
+      try {
+        const d = await getJson(`/api/film/lk21/detail/${encodeURIComponent(slug)}`);
+        const servers = Array.isArray(d.servers) ? d.servers : [];
+        const item = { source: "LK21", kind: "film", id: slug, title: d.title || slug, img: d.poster || "", sub: "Film" };
+        appEl.innerHTML = `
+          <div class="page-head">
+            <div class="breadcrumb"><button class="btn btn-sm" id="backLk">← Kembali</button><span>/</span><span>LK21</span><span>/</span><strong>${esc(item.title)}</strong></div>
+            <button class="btn btn-sm ${isBookmarked(item) ? "btn-primary" : ""}" id="lkSaveBtn">${isBookmarked(item) ? "Tersimpan" : "Simpan"}</button>
+          </div>
+          <div class="panel">
+            <div class="player-shell" id="pShell"><div class="empty">${d.is_series_redirect ? "Judul ini berupa Series (diarahkan ke nontondrama)." : "Server video tidak ditemukan."}</div></div>
+            <div class="player-controls"><span class="pill" id="streamBadge">${servers.length ? "Siap" : "Kosong"}</span></div>
+            ${servers.length ? `<div class="server-box"><div class="server-row"><span class="server-label">Server</span>${servers.map((s, i) => `<button class="btn btn-sm ${i === 0 ? "btn-active" : ""}" data-lkurl="${esc(s.url)}">${esc(s.name)}</button>`).join("")}</div></div>` : ""}
+            <div class="detail-banner" style="margin-top:20px;margin-bottom:0;">
+              ${item.img ? `<img class="detail-cover" src="${esc(proxyImg(item.img))}" alt="${esc(item.title)}" />` : ""}
+              <div class="detail-meta"><h1>${esc(item.title)}</h1><p>${esc(d.synopsis || "Tidak ada sinopsis.")}</p></div>
+            </div>
+          </div>`;
+        document.getElementById("backLk").onclick = () => go("#/movies");
+        document.getElementById("lkSaveBtn").onclick = () => { toggleBookmark(item); renderLk21Page(slug); };
+        const pShell = document.getElementById("pShell");
+        const badge = document.getElementById("streamBadge");
+        if (servers[0]?.url) mountStream(pShell, badge, servers[0].url, `LK21:${slug}`);
+        appEl.querySelectorAll("[data-lkurl]").forEach((b) => b.onclick = () => {
+          appEl.querySelectorAll("[data-lkurl]").forEach((x) => x.classList.remove("btn-active"));
+          b.classList.add("btn-active");
+          mountStream(pShell, badge, b.dataset.lkurl, `LK21:${slug}`);
+        });
+      } catch (e) {
+        appEl.innerHTML = `<div class="empty">Gagal memuat film: ${esc(e.message)}</div>`;
+      }
+    }
+
+    /* ---------------- FULL COMIC DETAIL PAGE (SHINIGAMI) ---------------- */
+    async function renderShinigamiDetailPage(id) {
+      destroyPlayer();
+      clearInterval(state.heroTimer);
+      window.scrollTo(0, 0);
+      appEl.innerHTML = loadingHtml("Memuat detail komik...");
+      try {
+        const res = await getJson(`/api/manhwa/shinigami/${encodeURIComponent(id)}`);
+        const d = res.detail || {};
+        const chs = Array.isArray(res.chapters) ? res.chapters : [];
+        const fmt = String(d.taxonomy?.Format?.name || "Manhwa").toLowerCase();
+        const item = { source: "Shinigami", kind: "manhwa", id, title: d.title || id, img: d.cover_image_url || "", sub: d.user_rate ? `★ ${d.user_rate}` : "" };
+        let sortDesc = true, chQuery = "";
+
+        const draw = () => {
+          const filtered = chs.filter((c) => !chQuery || String(c.chapter_number).includes(chQuery));
+          const ordered = sortDesc ? filtered : [...filtered].reverse();
+          const latest = chs[0];
+          appEl.innerHTML = `
+            <div class="page-head">
+              <div class="breadcrumb"><button class="btn btn-sm" id="backKm">← Kembali</button><span>/</span><span>${sourceLogoHtml("Shinigami")} Shinigami</span><span>/</span><strong>${esc(item.title)}</strong></div>
+              <div class="player-ctrl-group">
+                <button class="btn btn-sm ${isBookmarked(item) ? "btn-primary" : ""}" id="kmSaveBtn">${isBookmarked(item) ? "Tersimpan" : "Simpan"}</button>
+                <button class="btn btn-sm" id="kmShareBtn">Salin link</button>
+              </div>
+            </div>
+            <div class="panel" style="margin-bottom:18px;">
+              <div class="detail-banner" style="margin-bottom:0;">
+                <img class="detail-cover" src="${esc(proxyImg(item.img))}" alt="${esc(item.title)}" />
+                <div class="detail-meta">
+                  <h1>${esc(item.title)}</h1>
+                  <div class="pill-row">
+                    <span class="pill ok">${FLAG_ICONS[fmt] || ""}${esc(d.taxonomy?.Format?.name || "Komik")}</span>
+                    ${d.user_rate ? `<span class="pill">★ ${esc(d.user_rate)}</span>` : ""}
+                    <span class="pill">${chs.length} chapter</span>
+                  </div>
+                  <p>${esc(d.description || "Tidak ada sinopsis.")}</p>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    ${latest ? `<button class="btn btn-primary" id="readLatestBtn">Baca Ch ${esc(latest.chapter_number)}</button>` : ""}
+                    ${chs.length > 1 ? `<button class="btn" id="readFirstBtn">Baca dari awal</button>` : ""}
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="section-head" style="margin-bottom:12px;"><h2>Daftar Chapter</h2><span>${chs.length}</span></div>
+              <div class="ep-toolbar">
+                <input class="search-input" id="chSearch" placeholder="Cari nomor chapter..." value="${esc(chQuery)}" style="max-width:240px;height:30px;font-size:12px;" />
+                <button class="btn btn-sm" id="chSortBtn">${sortDesc ? "Terbaru" : "Terlama"}</button>
+              </div>
+              <div class="ch-grid">
+                ${ordered.map((c) => {
+                  const wk = `Shinigami:${id}:${c.chapter_id}`;
+                  const seen = isWatched(wk);
+                  const dt = c.release_date ? String(c.release_date).slice(0, 10) : "";
+                  return `<button class="ch-box ${seen ? "watched" : ""}" data-chid="${esc(c.chapter_id)}">
+                    <div class="ch-box-top">
+                      <span class="ch-box-title">Chapter ${esc(c.chapter_number)}</span>
+                      ${seen ? `<span class="pill ok" style="padding:1px 6px;font-size:10px;">Dibaca</span>` : ""}
+                    </div>
+                    <span class="ch-box-sub">${dt ? esc(dt) : "Baca langsung"}</span>
+                  </button>`;
+                }).join("")}
+              </div>
+            </div>
+            <div class="panel" id="commentsBox" style="margin-top:18px;"></div>`;
+          loadShinigamiComments(document.getElementById("commentsBox"), `manga:${id}`);
+          document.getElementById("backKm").onclick = () => go("#/manhwa");
+          document.getElementById("kmSaveBtn").onclick = () => { toggleBookmark(item); draw(); };
+          document.getElementById("kmShareBtn").onclick = () => { navigator.clipboard?.writeText(location.href); showToast("Link disalin"); };
+          document.getElementById("chSortBtn").onclick = () => { sortDesc = !sortDesc; draw(); };
+          document.getElementById("chSearch").oninput = (e) => { chQuery = e.target.value; draw(); };
+          const rl = document.getElementById("readLatestBtn");
+          if (rl) rl.onclick = () => go(`#/read/${encodeURIComponent(id)}/${encodeURIComponent(latest.chapter_id)}`);
+          const rf = document.getElementById("readFirstBtn");
+          if (rf) rf.onclick = () => go(`#/read/${encodeURIComponent(id)}/${encodeURIComponent(chs[chs.length - 1].chapter_id)}`);
+          appEl.querySelectorAll("[data-chid]").forEach((b) => b.onclick = () => go(`#/read/${encodeURIComponent(id)}/${encodeURIComponent(b.dataset.chid)}`));
+        };
+        draw();
+        animateIn(".panel");
+      } catch (e) {
+        appEl.innerHTML = `<div class="empty">Gagal memuat komik: ${esc(e.message)}</div>`;
+      }
+    }
+
+    /* ---------------- FULL VERTICAL READER PAGE ---------------- */
+    async function renderShinigamiReaderPage(mangaId, chapterId) {
+      destroyPlayer();
+      clearInterval(state.heroTimer);
+      window.scrollTo(0, 0);
+      appEl.innerHTML = loadingHtml("Memuat halaman chapter...");
+      try {
+        const [mRes, cRes] = await Promise.all([
+          getJson(`/api/manhwa/shinigami/${encodeURIComponent(mangaId)}`),
+          getJson(`/api/manhwa/shinigami/chapter/${encodeURIComponent(chapterId)}`),
+        ]);
+        const d = mRes.detail || {};
+        const chs = Array.isArray(mRes.chapters) ? mRes.chapters : [];
+        const idx = chs.findIndex((c) => c.chapter_id === chapterId);
+        const cur = chs[idx] || { chapter_number: cRes?.data?.chapter_number || "" };
+        const base = cRes?.data?.base_url || "";
+        const path = cRes?.data?.chapter?.path || "";
+        const files = cRes?.data?.chapter?.data || [];
+        const prefs = getPrefs();
+
+        markWatched(`Shinigami:${mangaId}:${chapterId}`);
+        pushHistory({ source: "Shinigami", kind: "manhwa", id: mangaId, title: d.title || mangaId, img: d.cover_image_url || "" }, `Ch ${cur.chapter_number}`);
+        track("read", "Shinigami", d.title || mangaId, `Ch ${cur.chapter_number}`);
+
+        appEl.innerHTML = `
+          <div class="reader-toolbar">
+            <div class="player-ctrl-group">
+              <button class="btn btn-sm" id="rdBack">← Detail</button>
+              <strong style="font-size:13px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><span id="rdTitleText">${esc(d.title || "Komik")} · </span>Ch ${esc(cur.chapter_number)}</strong>
+            </div>
+            <div class="player-ctrl-group">
+              <select class="ctrl" id="rdJump" title="Pilih Chapter" style="max-width:110px;">
+                ${chs.map((c) => `<option value="${esc(c.chapter_id)}" ${c.chapter_id === chapterId ? "selected" : ""}>Ch ${esc(c.chapter_number)}</option>`).join("")}
+              </select>
+              <select class="ctrl" id="rdWidth">
+                <option value="w-fit" ${prefs.readerWidth === "w-fit" ? "selected" : ""}>Fit</option>
+                <option value="w-med" ${prefs.readerWidth === "w-med" ? "selected" : ""}>Medium</option>
+                <option value="w-wide" ${prefs.readerWidth === "w-wide" ? "selected" : ""}>Wide</option>
+              </select>
+              <button class="btn btn-sm" id="rdPrev" ${idx < 0 || idx >= chs.length - 1 ? "disabled" : ""}>Prev</button>
+              <button class="btn btn-sm btn-primary" id="rdNext" ${idx <= 0 ? "disabled" : ""}>Next</button>
+            </div>
+          </div>
+          <div class="reader-canvas ${prefs.readerWidth}" id="rdCanvas">
+            ${files.map((f, i) => `<img src="${esc(proxyImg(base + path + f))}" ${i < 3 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" />`).join("")}
+          </div>
+          <div class="panel" id="rdCommentsBox" style="margin-top:20px;"></div>`;
+        loadShinigamiComments(document.getElementById("rdCommentsBox"), `manga:${mangaId}:chapter:${chapterId}`);
+
+        document.getElementById("rdBack").onclick = () => go(`#/detail/shinigami/${encodeURIComponent(mangaId)}`);
+        document.getElementById("rdJump").onchange = (e) => go(`#/read/${encodeURIComponent(mangaId)}/${encodeURIComponent(e.target.value)}`);
+        document.getElementById("rdWidth").onchange = (e) => {
+          setPref("readerWidth", e.target.value);
+          document.getElementById("rdCanvas").className = `reader-canvas ${e.target.value}`;
+        };
+        const goPrev = () => { if (idx >= 0 && idx < chs.length - 1) go(`#/read/${encodeURIComponent(mangaId)}/${encodeURIComponent(chs[idx + 1].chapter_id)}`); };
+        const goNext = () => { if (idx > 0) go(`#/read/${encodeURIComponent(mangaId)}/${encodeURIComponent(chs[idx - 1].chapter_id)}`); };
+        document.getElementById("rdPrev").onclick = goPrev;
+        document.getElementById("rdNext").onclick = goNext;
+        window._rdKeyHandler && window.removeEventListener("keydown", window._rdKeyHandler);
+        window._rdKeyHandler = (e) => {
+          if (!document.body.classList.contains("is-reader") || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+          if (e.key === "ArrowLeft") goPrev();
+          else if (e.key === "ArrowRight") goNext();
+        };
+        window.addEventListener("keydown", window._rdKeyHandler);
+      } catch (e) {
+        appEl.innerHTML = `<div class="empty">Gagal memuat chapter: ${esc(e.message)}</div>`;
+      }
+    }
+
+    async function syncShinigamiAccount() {
+      const msgEl = document.getElementById("shSyncMsg");
+      const raw = (document.getElementById("shTokenInput")?.value || "").trim() || localStorage.getItem(SH_TOKEN_KEY) || "";
+      const token = raw.replace(/^Bearer\s+/i, "").trim();
+      if (!token) { if (msgEl) msgEl.textContent = "Tempel token terlebih dahulu."; return; }
+      if (msgEl) msgEl.textContent = "Menghubungkan ke api.shinigami.io...";
+      const headers = { Authorization: `Bearer ${token}` };
+      try {
+        const [pRes, bRes, hRes] = await Promise.all([
+          fetch(`${API_BASE}/api/shinigami/sync/profile`, { headers }),
+          fetch(`${API_BASE}/api/shinigami/sync/bookmarks`, { headers }),
+          fetch(`${API_BASE}/api/shinigami/sync/history`, { headers }),
+        ]);
+        if (!pRes.ok) { if (msgEl) msgEl.textContent = `Token ditolak (HTTP ${pRes.status}).`; return; }
+        const prof = await pRes.json();
+        const uname = prof?.data?.username || prof?.data?.name || prof?.data?.email || "Terhubung";
+        localStorage.setItem(SH_TOKEN_KEY, token);
+        localStorage.setItem(SH_USER_KEY, uname);
+        const bmJson = bRes.ok ? await bRes.json() : {};
+        const hJson = hRes.ok ? await hRes.json() : {};
+        const mapRemote = (arr) => (Array.isArray(arr) ? arr : []).map((x) => {
+          const m = x.manga || x;
+          return { source: "Shinigami", kind: "manhwa", id: m.manga_id || x.manga_id || "", title: m.title || x.title || "Tanpa judul", img: m.cover_image_url || x.cover_image_url || "", sub: x.chapter_number ? `Ch ${x.chapter_number}` : "", raw: m };
+        }).filter((x) => x.id);
+        const merge = (local, remote) => {
+          const seen = new Set();
+          return [...remote, ...local].filter((x) => { const k = `${x.source}:${x.id}`; if (seen.has(k)) return false; seen.add(k); return true; });
+        };
+        const rBm = mapRemote(bmJson?.data), rHi = mapRemote(hJson?.data);
+        if (rBm.length) writeStore(BOOKMARK_KEY, merge(readStore(BOOKMARK_KEY), rBm).slice(0, 200));
+        if (rHi.length) writeStore(HISTORY_KEY, merge(readStore(HISTORY_KEY), rHi).slice(0, 150));
+        showToast(`Akun ${uname} tersinkron`);
+        renderHomeView();
+      } catch (e) { if (msgEl) msgEl.textContent = `Gagal sinkron: ${e.message}`; }
+    }
+
+    /* ---------------- HASH ROUTER ---------------- */
+    function route() {
+      hideHoverCard();
+      const h = (location.hash || "#/all").slice(1);
+      const parts = h.split("/").filter(Boolean);
+      const isReader = parts[0] === "read" && Boolean(parts[1] && parts[2]);
+      document.body.classList.toggle("is-reader", isReader);
+      if (parts[0] === "detail" && parts[1] === "otakudesu" && parts[2]) { setActiveTab("anime"); return renderAnimePage("otakudesu", decodeURIComponent(parts[2])); }
+      if (parts[0] === "detail" && parts[1] === "samehadaku" && parts[2]) { setActiveTab("anime"); return renderAnimePage("samehadaku", decodeURIComponent(parts[2])); }
+      if (parts[0] === "detail" && parts[1] === "donghua" && parts[2]) { setActiveTab("donghua"); return renderDonghuaPage(decodeURIComponent(parts[2])); }
+      if (parts[0] === "detail" && parts[1] === "lk21" && parts[2]) { setActiveTab("movies"); return renderLk21Page(decodeURIComponent(parts[2])); }
+      if (parts[0] === "detail" && parts[1] === "dramabox" && parts[2]) { setActiveTab("drama"); return renderDramaBoxPage(decodeURIComponent(parts[2])); }
+      if (parts[0] === "detail" && parts[1] === "shinigami" && parts[2]) { setActiveTab("manhwa"); return renderShinigamiDetailPage(decodeURIComponent(parts[2])); }
+      if (parts[0] === "read" && parts[1] && parts[2]) { setActiveTab("manhwa"); return renderShinigamiReaderPage(decodeURIComponent(parts[1]), decodeURIComponent(parts[2])); }
+      if (parts[0] === "search" && parts[1]) {
+        state.query = decodeURIComponent(parts.slice(1).join("/"));
+        document.getElementById("searchInput").value = state.query;
+        setActiveTab("all");
+        return renderHomeView();
+      }
+
+      const tab = ["all", "anime", "donghua", "manhwa", "movies", "drama", "history", "film"].includes(parts[0]) ? parts[0] : "all";
+      state.sourceFilter = "all"; state.genreFilter = "all"; state.formatFilter = "all"; state.statusFilter = "all";
+      state.sortFilter = "latest"; state.page = 1;
+      state.subTab = tab === "donghua" ? "latest" : "ongoing";
+      setActiveTab(tab);
+      renderHomeView();
+    }
+
+    window.addEventListener("hashchange", route);
+    window.addEventListener("resize", moveTabPill);
+    window.addEventListener("scroll", () => {
+      hideHoverCard();
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      progressBar.style.width = max > 0 ? `${Math.min(100, (window.scrollY / max) * 100)}%` : "0%";
+    }, { passive: true });
+
+    document.getElementById("tabs").addEventListener("click", (e) => {
+      const btn = e.target.closest(".tab");
+      if (!btn) return;
+      state.query = "";
+      document.getElementById("searchInput").value = "";
+      go(`#/${btn.dataset.tab}`);
+    });
+
+    document.getElementById("searchForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const q = document.getElementById("searchInput").value.trim();
+      state.query = q;
+      if (q) {
+        track("search", "global", q);
+        go(`#/search/${encodeURIComponent(q)}`);
+      } else {
+        go("#/all");
+      }
+    });
+
+    const sideDrawer = document.getElementById("sideDrawer");
+    const drawerBackdrop = document.getElementById("drawerBackdrop");
+    const toggleDrawer = (open) => {
+      sideDrawer.classList.toggle("open", open);
+      drawerBackdrop.classList.toggle("open", open);
+    };
+    document.getElementById("menuToggleBtn").onclick = () => toggleDrawer(true);
+    document.getElementById("drawerCloseBtn").onclick = () => toggleDrawer(false);
+    drawerBackdrop.onclick = () => toggleDrawer(false);
+    sideDrawer.querySelectorAll("[data-dtab]").forEach((b) => b.onclick = () => {
+      toggleDrawer(false);
+      state.query = "";
+      document.getElementById("searchInput").value = "";
+      go(`#/${b.dataset.dtab}`);
+    });
+
+    track("page_view", "app", "home");
+    requestAnimationFrame(moveTabPill);
+    route();
+  </script>
+</body>
+</html>

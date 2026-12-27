@@ -1,0 +1,5 @@
+target/
+analytics.json
+*.log
+.env
+.DS_Store
