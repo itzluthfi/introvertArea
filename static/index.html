@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Introvert</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Crect x='1.5' y='1.5' width='21' height='21' rx='6.5' fill='%2309090b' stroke='rgba(255,255,255,0.28)' stroke-width='1.5'/%3E%3Cpath d='M14.8 7.1A5.6 5.6 0 1 0 17 15.2a4.6 4.6 0 1 1-2.2-8.1Z' fill='%23fafafa'/%3E%3C/svg%3E" />
+  <title>Introvert Area</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Crect x='1.5' y='1.5' width='21' height='21' rx='6.5' fill='%230c0c10' stroke='rgba(255,255,255,0.28)' stroke-width='1.3'/%3E%3Cpath d='M5.8 13V6.8l4.1 2.8a6.7 6.7 0 0 1 4.2 0l4.1-2.8V13c0 3.3-2.7 5.8-6.2 5.8S5.8 16.3 5.8 13Z' fill='%23fafafa'/%3E%3Cellipse cx='9.6' cy='13.2' rx='1' ry='1.4' fill='%230c0c10'/%3E%3Cellipse cx='14.4' cy='13.2' rx='1' ry='1.4' fill='%230c0c10'/%3E%3Cpath d='M11.3 15.1h1.4l-.7.8Z' fill='%230c0c10'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -112,10 +112,23 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
     .brand-mark {
-      width: 22px;
-      height: 22px;
+      width: 24px;
+      height: 24px;
       flex-shrink: 0;
       display: block;
+      animation: catBob 4.2s ease-in-out infinite;
+    }
+    .brand-mark .cat-eye {
+      transform-origin: center 13.2px;
+      animation: catBlink 4.6s ease-in-out infinite;
+    }
+    @keyframes catBob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-1.2px); }
+    }
+    @keyframes catBlink {
+      0%, 44%, 48%, 92%, 100% { transform: scaleY(1); }
+      46% { transform: scaleY(0.12); }
     }
 
     /* Header */
@@ -921,6 +934,76 @@
     }
     .drawer-link:hover { background: var(--surface-2); border-color: var(--border); }
 
+    /* Compact category toolbar + shared bottom sheet/modal */
+    .cat-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .cat-toolbar .chip-row { flex: 1; min-width: 0; margin: 0; padding: 0; }
+    .cat-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .filter-btn { position: relative; }
+    .filter-badge {
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 99px;
+      background: var(--text);
+      color: var(--bg);
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      display: inline-grid;
+      place-items: center;
+    }
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 160;
+      background: rgba(0, 0, 0, 0.68);
+      backdrop-filter: blur(4px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .sheet-backdrop.open { opacity: 1; pointer-events: auto; }
+    .sheet-panel {
+      position: fixed;
+      left: 50%;
+      bottom: 0;
+      z-index: 170;
+      width: min(620px, 100vw);
+      max-height: 78vh;
+      transform: translate(-50%, 105%);
+      background: rgba(13, 13, 17, 0.98);
+      border: 1px solid var(--border-strong);
+      border-bottom: 0;
+      border-radius: 20px 20px 0 0;
+      padding: 16px 16px calc(20px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .sheet-panel.open { transform: translate(-50%, 0); }
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sheet-group { display: flex; flex-direction: column; gap: 8px; }
+    .sheet-group-title { font-family: var(--mono); font-size: 10.5px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.08em; }
+    .sheet-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+    .reader-toolbar.is-hidden { opacity: 0; pointer-events: none; transform: translateY(-16px); }
+    .reader-toolbar { transition: opacity 0.2s ease, transform 0.22s ease; }
+    .rd-auto-on { background: rgba(34, 197, 94, 0.16) !important; border-color: rgba(34, 197, 94, 0.45) !important; color: #86efac !important; }
+
     @media (max-width: 1020px) {
       .editorial-grid { grid-template-columns: minmax(0, 1fr); }
       .sidebar-panel { position: static; }
@@ -1017,13 +1100,19 @@
         right: 10px;
         z-index: 80;
         flex-wrap: nowrap;
-        gap: 8px;
+        gap: 6px;
         padding: 7px 10px;
         margin: 0;
         border-radius: 14px;
-        background: rgba(12, 12, 16, 0.92);
+        background: rgba(12, 12, 16, 0.94);
+        transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
       }
-      body.is-reader .reader-toolbar .player-ctrl-group { flex-wrap: nowrap; gap: 6px; min-width: 0; }
+      body.is-reader .reader-toolbar.is-hidden {
+        transform: translateY(140%);
+        opacity: 0;
+        pointer-events: none;
+      }
+      body.is-reader .reader-toolbar .player-ctrl-group { flex-wrap: nowrap; gap: 5px; min-width: 0; }
       body.is-reader #rdWidth { display: none; }
       body.is-reader #rdTitleText { display: none; }
       body.is-reader #rdChHeading { display: none; }
@@ -1067,10 +1156,13 @@
     <div class="nav-shell">
       <a class="brand" href="#/all">
         <svg class="brand-mark" viewBox="0 0 24 24" fill="none">
-          <rect x="1.5" y="1.5" width="21" height="21" rx="6.5" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.22)" stroke-width="1.3"/>
-          <path d="M14.8 7.1A5.6 5.6 0 1 0 17 15.2a4.6 4.6 0 1 1-2.2-8.1Z" fill="#fafafa"/>
+          <rect x="1.5" y="1.5" width="21" height="21" rx="6.5" fill="#0c0c10" stroke="rgba(255,255,255,0.24)" stroke-width="1.3"/>
+          <path d="M5.8 13V6.8l4.1 2.8a6.7 6.7 0 0 1 4.2 0l4.1-2.8V13c0 3.3-2.7 5.8-6.2 5.8S5.8 16.3 5.8 13Z" fill="#fafafa"/>
+          <ellipse class="cat-eye" cx="9.6" cy="13.2" rx="1" ry="1.45" fill="#0c0c10"/>
+          <ellipse class="cat-eye" cx="14.4" cy="13.2" rx="1" ry="1.45" fill="#0c0c10"/>
+          <path d="M11.3 15.1h1.4l-.7.8Z" fill="#0c0c10"/>
         </svg>
-        Introvert
+        Introvert Area
       </a>
       <nav class="tabs" id="tabs">
         <span class="tab-pill" id="tabPill"></span>
@@ -1096,7 +1188,7 @@
   <div class="drawer-backdrop" id="drawerBackdrop"></div>
   <aside class="side-drawer" id="sideDrawer">
     <div class="drawer-head">
-      <strong style="font-size:14px;">Introvert Menu</strong>
+      <strong style="font-size:14px;">Introvert Area</strong>
       <button class="btn btn-sm" id="drawerCloseBtn" type="button">Tutup</button>
     </div>
     <button class="drawer-link" data-dtab="movies">Film (LK21)</button>
@@ -1109,6 +1201,8 @@
   </aside>
 
   <main id="app"></main>
+  <div class="sheet-backdrop" id="sheetBackdrop"></div>
+  <div class="sheet-panel" id="sheetPanel"></div>
   <div id="hoverCard"></div>
   <div id="toast"></div>
 
@@ -1136,6 +1230,10 @@
       subTab: "ongoing",
       sortFilter: "latest",
       popTab: "all",
+      lkSort: "latest",
+      lkQuality: "all",
+      lkGenre: "all",
+      rdAutoSpeed: 0,
       page: 1,
       animeGenres: [],
       cache: {},
@@ -1282,7 +1380,33 @@
       writeStore(BOOKMARK_KEY, list.slice(0, 200));
     }
 
+    let autoScrollRaf = null;
+    function stopAutoScroll() {
+      if (autoScrollRaf) { cancelAnimationFrame(autoScrollRaf); autoScrollRaf = null; }
+      state.rdAutoSpeed = 0;
+      const ab = document.getElementById("rdAutoBtn");
+      if (ab) ab.classList.remove("rd-auto-on");
+      const sb = document.getElementById("rdSpeedBtn");
+      if (sb) sb.textContent = "Off";
+    }
+    const sheetBackdrop = document.getElementById("sheetBackdrop");
+    const sheetPanel = document.getElementById("sheetPanel");
+    function closeSheet() {
+      sheetBackdrop?.classList.remove("open");
+      sheetPanel?.classList.remove("open");
+    }
+    function openSheet(title, bodyHtml) {
+      if (!sheetPanel || !sheetBackdrop) return;
+      sheetPanel.innerHTML = `<div class="sheet-head"><strong style="font-size:15px;">${esc(title)}</strong><button class="btn btn-sm" id="sheetCloseBtn" type="button">Tutup</button></div>${bodyHtml}`;
+      sheetBackdrop.classList.add("open");
+      sheetPanel.classList.add("open");
+      document.getElementById("sheetCloseBtn").onclick = closeSheet;
+      sheetBackdrop.onclick = closeSheet;
+    }
+
     function destroyPlayer() {
+      stopAutoScroll();
+      closeSheet();
       if (state.hlsInstance) { try { state.hlsInstance.destroy(); } catch {} state.hlsInstance = null; }
       const v = appEl.querySelector("video");
       if (v) { v.pause(); v.removeAttribute("src"); v.load(); }
@@ -1684,21 +1808,53 @@
 
       const tickerText = tickerPool.slice(0, 12).map((x) => `${x.source.toUpperCase()} · ${x.title}`).join("   /   ");
       let filterHtml = "";
+      let activeFilterCount = 0;
       if (t === "all") {
         const srcs = [["all", "Semua"], ["Otakudesu", "Otakudesu"], ["Samehadaku", "Samehadaku"], ["Donghua", "Donghua"], ["Shinigami", "Shinigami"]];
-        filterHtml = `<div class="chip-row"><span class="chip-label">Sumber</span>${srcs.map(([v, l]) => `<button class="chip ${sf === v ? "active" : ""}" data-src="${v}">${v === "all" ? "" : sourceLogoHtml(v)}${l}</button>`).join("")}</div>`;
+        filterHtml = `<div class="cat-toolbar"><div class="chip-row">${srcs.map(([v, l]) => `<button class="chip ${sf === v ? "active" : ""}" data-src="${v}">${v === "all" ? "" : sourceLogoHtml(v)}${l}</button>`).join("")}<button class="chip" id="quickDramaBtn" type="button">DramaBox</button></div></div>`;
       } else if (t === "anime") {
-        const srcs = [["all", "Semua Anime"], ["Otakudesu", "Otakudesu"], ["Samehadaku", "Samehadaku"]];
-        filterHtml = `<div class="chip-row"><span class="chip-label">Katalog</span>${[["ongoing","Ongoing"],["completed","Completed"],["movies","Movies (Samehadaku)"],["schedule","Jadwal Rilis"]].map(([v,l]) => `<button class="chip ${state.subTab === v ? "active" : ""}" data-sub="${v}">${l}</button>`).join("")}</div>
-          <div class="chip-row"><span class="chip-label">Sumber</span>${srcs.map(([v, l]) => `<button class="chip ${sf === v ? "active" : ""}" data-src="${v}">${v === "all" ? "" : sourceLogoHtml(v)}${l}</button>`).join("")}</div>`;
-        if (state.animeGenres.length) filterHtml += `<div class="chip-row"><span class="chip-label">Genre</span><button class="chip ${state.genreFilter === "all" ? "active" : ""}" data-genre="all">Semua</button>${state.animeGenres.map((g) => `<button class="chip ${state.genreFilter === g.slug ? "active" : ""}" data-genre="${esc(g.slug)}">${esc(g.label)}</button>`).join("")}</div>`;
+        if (sf !== "all") activeFilterCount++;
+        if (state.genreFilter !== "all") activeFilterCount++;
+        filterHtml = `<div class="cat-toolbar">
+          <div class="chip-row">${[["ongoing","Ongoing"],["completed","Completed"],["movies","Movies"],["schedule","Jadwal"]].map(([v,l]) => `<button class="chip ${state.subTab === v ? "active" : ""}" data-sub="${v}">${l}</button>`).join("")}</div>
+          <div class="cat-actions">
+            <button class="btn btn-sm filter-btn" id="openFilterBtn" type="button" aria-label="Filter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>${activeFilterCount ? `<span class="filter-badge">${activeFilterCount}</span>` : ""}</button>
+          </div>
+        </div>`;
       } else if (t === "donghua") {
-        filterHtml = `<div class="chip-row"><span class="chip-label">Katalog</span>${[["latest","Terbaru"],["ongoing","Ongoing"],["completed","Completed"]].map(([v,l]) => `<button class="chip ${state.subTab === v ? "active" : ""}" data-sub="${v}">${l}</button>`).join("")}</div>`;
+        filterHtml = `<div class="cat-toolbar"><div class="chip-row">${[["latest","Terbaru"],["ongoing","Ongoing"],["completed","Completed"]].map(([v,l]) => `<button class="chip ${state.subTab === v ? "active" : ""}" data-sub="${v}">${l}</button>`).join("")}</div></div>`;
       } else if (t === "manhwa") {
-        filterHtml = `<div class="chip-row"><span class="chip-label">Urutkan</span>${[["latest","Terbaru"],["bookmark","Populer"],["rating","Rating"]].map(([v,l]) => `<button class="chip ${state.sortFilter === v ? "active" : ""}" data-sort="${v}">${l}</button>`).join("")}</div>
-          <div class="chip-row"><span class="chip-label">Format</span>${MANHWA_FORMATS.map((f) => `<button class="chip ${state.formatFilter === f ? "active" : ""}" data-fmt="${f}">${FLAG_ICONS[f] || ""}${f === "all" ? "Semua" : f[0].toUpperCase() + f.slice(1)}</button>`).join("")}
-          <span class="chip-label" style="margin-left:8px;">Status</span>${[["all","Semua"],["1","Ongoing"],["2","Completed"]].map(([v,l]) => `<button class="chip ${state.statusFilter === v ? "active" : ""}" data-st="${v}">${l}</button>`).join("")}</div>
-          <div class="chip-row"><span class="chip-label">Genre</span>${MANHWA_GENRES.map((g) => `<button class="chip ${state.genreFilter === g ? "active" : ""}" data-genre="${g}">${g === "all" ? "Semua" : g[0].toUpperCase() + g.slice(1).replace("-", " ")}</button>`).join("")}</div>`;
+        if (state.formatFilter !== "all") activeFilterCount++;
+        if (state.statusFilter !== "all") activeFilterCount++;
+        if (state.genreFilter !== "all") activeFilterCount++;
+        filterHtml = `<div class="cat-toolbar">
+          <div class="chip-row">${[["latest","Terbaru"],["bookmark","Populer"],["rating","Rating"]].map(([v,l]) => `<button class="chip ${state.sortFilter === v ? "active" : ""}" data-sort="${v}">${l}</button>`).join("")}</div>
+          <div class="cat-actions">
+            <button class="btn btn-sm filter-btn" id="openFilterBtn" type="button" aria-label="Filter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>${activeFilterCount ? `<span class="filter-badge">${activeFilterCount}</span>` : ""}</button>
+          </div>
+        </div>`;
+      } else if (t === "movies") {
+        if (state.lkQuality !== "all") activeFilterCount++;
+        if (state.lkGenre !== "all") activeFilterCount++;
+        const rawLk = state.cache["lk"] || [];
+        const lkFiltered = rawLk.filter((x) => {
+          const okQ = state.lkQuality === "all" || String(x.raw?.quality || "").toLowerCase().includes(state.lkQuality.toLowerCase());
+          const okG = state.lkGenre === "all" || String(x.raw?.genre || "").toLowerCase() === state.lkGenre.toLowerCase();
+          return okQ && okG;
+        });
+        const lkSorted = [...lkFiltered].sort((a, b) => {
+          if (state.lkSort === "rating") return (parseFloat(b.raw?.rating) || 0) - (parseFloat(a.raw?.rating) || 0);
+          if (state.lkSort === "year") return (parseInt(b.raw?.year) || 0) - (parseInt(a.raw?.year) || 0);
+          return 0;
+        });
+        state.cache["lk_view"] = lkSorted;
+        sectionsHtml = renderSection(`Film · LK21 (Hal ${p})`, lkSorted, "lk_view", true);
+        filterHtml = `<div class="cat-toolbar">
+          <div class="chip-row">${[["latest","Terbaru"],["rating","Rating"],["year","Tahun"]].map(([v,l]) => `<button class="chip ${state.lkSort === v ? "active" : ""}" data-lksort="${v}">${l}</button>`).join("")}</div>
+          <div class="cat-actions">
+            <button class="btn btn-sm filter-btn" id="openFilterBtn" type="button" aria-label="Filter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>${activeFilterCount ? `<span class="filter-badge">${activeFilterCount}</span>` : ""}</button>
+          </div>
+        </div>`;
       }
 
       const showPager = t !== "all" && (p > 1 || canNext);
@@ -1770,9 +1926,8 @@
         });
       } else {
         appEl.innerHTML = `
-          ${filterHtml ? `<div class="filter-bar">${filterHtml}</div>` : ""}
-          <div class="status-strip"><span><span class="status-dot"></span>${ok}/${jobs.length} sumber online · cached</span><button class="btn btn-sm" id="refreshBtn">Muat ulang</button></div>
-          ${sectionsHtml || `<div class="empty">Gagal memuat sumber.</div>`}
+          ${filterHtml}
+          ${sectionsHtml || `<div class="empty">Tidak ada item yang cocok dengan filter.</div>`}
           ${showPager ? `<div style="display:flex;justify-content:center;align-items:center;gap:10px;margin-top:24px;">
             <button class="btn" id="pgPrev" ${p <= 1 ? "disabled" : ""}>← Sebelumnya</button>
             <span class="pill">Halaman ${p}</span>
@@ -1788,6 +1943,43 @@
       }
 
       appEl.querySelectorAll("[data-src]").forEach((b) => b.onclick = () => { state.sourceFilter = b.dataset.src; state.genreFilter = "all"; state.page = 1; renderHomeView(); });
+      const qdBtn = document.getElementById("quickDramaBtn");
+      if (qdBtn) qdBtn.onclick = () => go("#/drama");
+      appEl.querySelectorAll("[data-lksort]").forEach((b) => b.onclick = () => { state.lkSort = b.dataset.lksort; renderHomeView(); });
+      const ofBtn = document.getElementById("openFilterBtn");
+      if (ofBtn) ofBtn.onclick = () => {
+        if (t === "manhwa") {
+          openSheet("Filter Komik · Shinigami", `
+            <div class="sheet-group"><span class="sheet-group-title">Format</span><div class="sheet-chips">${MANHWA_FORMATS.map((f) => `<button class="chip ${state.formatFilter === f ? "active" : ""}" data-sfmt="${f}">${FLAG_ICONS[f] || ""}${f === "all" ? "Semua" : f[0].toUpperCase() + f.slice(1)}</button>`).join("")}</div></div>
+            <div class="sheet-group"><span class="sheet-group-title">Status</span><div class="sheet-chips">${[["all","Semua"],["1","Ongoing"],["2","Completed"]].map(([v,l]) => `<button class="chip ${state.statusFilter === v ? "active" : ""}" data-sst="${v}">${l}</button>`).join("")}</div></div>
+            <div class="sheet-group"><span class="sheet-group-title">Genre</span><div class="sheet-chips">${MANHWA_GENRES.map((g) => `<button class="chip ${state.genreFilter === g ? "active" : ""}" data-sgenre="${g}">${g === "all" ? "Semua" : g[0].toUpperCase() + g.slice(1).replace("-", " ")}</button>`).join("")}</div></div>
+            <button class="btn btn-sm" id="resetFilterBtn" type="button">Reset filter</button>`);
+          sheetPanel.querySelectorAll("[data-sfmt]").forEach((b) => b.onclick = () => { state.formatFilter = b.dataset.sfmt; state.page = 1; closeSheet(); renderHomeView(); });
+          sheetPanel.querySelectorAll("[data-sst]").forEach((b) => b.onclick = () => { state.statusFilter = b.dataset.sst; state.page = 1; closeSheet(); renderHomeView(); });
+          sheetPanel.querySelectorAll("[data-sgenre]").forEach((b) => b.onclick = () => { state.genreFilter = b.dataset.sgenre; state.page = 1; closeSheet(); renderHomeView(); });
+          document.getElementById("resetFilterBtn").onclick = () => { state.formatFilter = "all"; state.statusFilter = "all"; state.genreFilter = "all"; state.page = 1; closeSheet(); renderHomeView(); };
+        } else if (t === "anime") {
+          const srcs = [["all", "Semua Anime"], ["Otakudesu", "Otakudesu"], ["Samehadaku", "Samehadaku"]];
+          openSheet("Filter Anime", `
+            <div class="sheet-group"><span class="sheet-group-title">Sumber</span><div class="sheet-chips">${srcs.map(([v,l]) => `<button class="chip ${sf === v ? "active" : ""}" data-ssrc="${v}">${v === "all" ? "" : sourceLogoHtml(v)}${l}</button>`).join("")}</div></div>
+            ${state.animeGenres.length ? `<div class="sheet-group"><span class="sheet-group-title">Genre</span><div class="sheet-chips"><button class="chip ${state.genreFilter === "all" ? "active" : ""}" data-sgenre="all">Semua</button>${state.animeGenres.map((g) => `<button class="chip ${state.genreFilter === g.slug ? "active" : ""}" data-sgenre="${esc(g.slug)}">${esc(g.label)}</button>`).join("")}</div></div>` : ""}
+            <button class="btn btn-sm" id="resetFilterBtn" type="button">Reset filter</button>`);
+          sheetPanel.querySelectorAll("[data-ssrc]").forEach((b) => b.onclick = () => { state.sourceFilter = b.dataset.ssrc; state.genreFilter = "all"; state.page = 1; closeSheet(); renderHomeView(); });
+          sheetPanel.querySelectorAll("[data-sgenre]").forEach((b) => b.onclick = () => { state.genreFilter = b.dataset.sgenre; state.page = 1; closeSheet(); renderHomeView(); });
+          document.getElementById("resetFilterBtn").onclick = () => { state.sourceFilter = "all"; state.genreFilter = "all"; state.page = 1; closeSheet(); renderHomeView(); };
+        } else if (t === "movies") {
+          const rawLk = state.cache["lk"] || [];
+          const quals = ["all", ...Array.from(new Set(rawLk.map((x) => String(x.raw?.quality || "").trim()).filter(Boolean)))];
+          const genres = ["all", ...Array.from(new Set(rawLk.map((x) => String(x.raw?.genre || "").trim()).filter(Boolean)))];
+          openSheet("Filter Film · LK21", `
+            <div class="sheet-group"><span class="sheet-group-title">Kualitas</span><div class="sheet-chips">${quals.map((q) => `<button class="chip ${state.lkQuality === q ? "active" : ""}" data-slkq="${esc(q)}">${q === "all" ? "Semua" : esc(q)}</button>`).join("")}</div></div>
+            <div class="sheet-group"><span class="sheet-group-title">Genre (halaman ini)</span><div class="sheet-chips">${genres.map((g) => `<button class="chip ${state.lkGenre === g ? "active" : ""}" data-slkg="${esc(g)}">${g === "all" ? "Semua" : esc(g)}</button>`).join("")}</div></div>
+            <button class="btn btn-sm" id="resetFilterBtn" type="button">Reset filter</button>`);
+          sheetPanel.querySelectorAll("[data-slkq]").forEach((b) => b.onclick = () => { state.lkQuality = b.dataset.slkq; closeSheet(); renderHomeView(); });
+          sheetPanel.querySelectorAll("[data-slkg]").forEach((b) => b.onclick = () => { state.lkGenre = b.dataset.slkg; closeSheet(); renderHomeView(); });
+          document.getElementById("resetFilterBtn").onclick = () => { state.lkQuality = "all"; state.lkGenre = "all"; state.lkSort = "latest"; closeSheet(); renderHomeView(); };
+        }
+      };
       appEl.querySelectorAll("[data-sub]").forEach((b) => b.onclick = () => { state.subTab = b.dataset.sub; state.genreFilter = "all"; state.page = 1; renderHomeView(); });
       appEl.querySelectorAll("[data-sort]").forEach((b) => b.onclick = () => { state.sortFilter = b.dataset.sort; state.page = 1; renderHomeView(); });
       appEl.querySelectorAll("[data-st]").forEach((b) => b.onclick = () => { state.statusFilter = b.dataset.st; state.page = 1; renderHomeView(); });
@@ -2580,22 +2772,22 @@
         track("read", "Shinigami", d.title || mangaId, `Ch ${cur.chapter_number}`);
 
         appEl.innerHTML = `
-          <div class="reader-toolbar">
+          <div class="reader-toolbar" id="rdToolbar">
             <div class="player-ctrl-group">
-              <button class="btn btn-sm" id="rdBack">← Detail</button>
-              <strong id="rdChHeading" style="font-size:13px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><span id="rdTitleText">${esc(d.title || "Komik")} · </span>Ch ${esc(cur.chapter_number)}</strong>
+              <button class="btn btn-sm" id="rdBack" title="Kembali">←</button>
+              <strong id="rdChHeading" style="font-size:13px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><span id="rdTitleText">${esc(d.title || "Komik")} · </span>Ch ${esc(cur.chapter_number)}</strong>
+              <button class="btn btn-sm" id="rdChBtn" title="Daftar Chapter">Ch ${esc(cur.chapter_number)} ▾</button>
             </div>
             <div class="player-ctrl-group">
-              <select class="ctrl" id="rdJump" title="Pilih Chapter" style="max-width:110px;">
-                ${chs.map((c) => `<option value="${esc(c.chapter_id)}" ${c.chapter_id === chapterId ? "selected" : ""}>Ch ${esc(c.chapter_number)}</option>`).join("")}
-              </select>
+              <button class="btn btn-sm" id="rdAutoBtn" title="Auto-Scroll" aria-label="Auto-Scroll"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M7 14l5 5 5-5"/></svg></button>
+              <button class="btn btn-sm" id="rdSpeedBtn" title="Kecepatan Scroll" style="font-family:var(--mono);min-width:44px;">Off</button>
               <select class="ctrl" id="rdWidth">
                 <option value="w-fit" ${prefs.readerWidth === "w-fit" ? "selected" : ""}>Fit</option>
                 <option value="w-med" ${prefs.readerWidth === "w-med" ? "selected" : ""}>Medium</option>
                 <option value="w-wide" ${prefs.readerWidth === "w-wide" ? "selected" : ""}>Wide</option>
               </select>
-              <button class="btn btn-sm" id="rdPrev" ${idx < 0 || idx >= chs.length - 1 ? "disabled" : ""}>Prev</button>
-              <button class="btn btn-sm btn-primary" id="rdNext" ${idx <= 0 ? "disabled" : ""}>Next</button>
+              <button class="btn btn-sm" id="rdPrev" ${idx < 0 || idx >= chs.length - 1 ? "disabled" : ""} title="Chapter sebelumnya">‹</button>
+              <button class="btn btn-sm btn-primary" id="rdNext" ${idx <= 0 ? "disabled" : ""} title="Chapter berikutnya">›</button>
             </div>
           </div>
           <div class="reader-canvas ${prefs.readerWidth}" id="rdCanvas">
@@ -2604,8 +2796,79 @@
           <div class="panel" id="rdCommentsBox" style="margin-top:20px;"></div>`;
         loadShinigamiComments(document.getElementById("rdCommentsBox"), `manga:${mangaId}:chapter:${chapterId}`);
 
+        const rdToolbar = document.getElementById("rdToolbar");
+        const rdCanvas = document.getElementById("rdCanvas");
+        // Tap canvas to toggle floating toolbar smoothly (standard mobile manga reader UX)
+        rdCanvas.addEventListener("click", (e) => {
+          if (e.target.closest("button,a,select,input")) return;
+          rdToolbar.classList.toggle("is-hidden");
+        });
+
+        // Smooth Auto-Scroll with selectable speeds
+        const SPEEDS = [0, 45, 85, 145, 220];
+        const SPEED_LABELS = ["Off", "0.5×", "1×", "2×", "3×"];
+        let speedIdx = 0;
+        let lastTs = 0;
+        const startScroll = () => {
+          if (autoScrollRaf) cancelAnimationFrame(autoScrollRaf);
+          lastTs = 0;
+          const step = (ts) => {
+            if (speedIdx === 0 || !document.body.classList.contains("is-reader")) { stopAutoScroll(); return; }
+            if (lastTs) {
+              const dt = (ts - lastTs) / 1000;
+              window.scrollBy(0, SPEEDS[speedIdx] * dt);
+              if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+                stopAutoScroll();
+                showToast("Sampai akhir chapter");
+                return;
+              }
+            }
+            lastTs = ts;
+            autoScrollRaf = requestAnimationFrame(step);
+          };
+          autoScrollRaf = requestAnimationFrame(step);
+        };
+        const applySpeed = (nextIdx) => {
+          speedIdx = nextIdx % SPEEDS.length;
+          state.rdAutoSpeed = SPEEDS[speedIdx];
+          document.getElementById("rdSpeedBtn").textContent = SPEED_LABELS[speedIdx];
+          document.getElementById("rdAutoBtn").classList.toggle("rd-auto-on", speedIdx > 0);
+          if (speedIdx > 0) startScroll();
+          else if (autoScrollRaf) { cancelAnimationFrame(autoScrollRaf); autoScrollRaf = null; }
+        };
+        document.getElementById("rdAutoBtn").onclick = () => applySpeed(speedIdx > 0 ? 0 : 2);
+        document.getElementById("rdSpeedBtn").onclick = () => applySpeed(speedIdx + 1);
+
+        // Chapter list bottom sheet with search + sort
+        let sheetSortDesc = true, sheetQuery = "";
+        const openChSheet = () => {
+          openSheet(`Daftar Chapter (${chs.length})`, `
+            <div class="ep-toolbar" style="margin:0;">
+              <input class="search-input" id="sheetChSearch" placeholder="Cari nomor chapter..." value="${esc(sheetQuery)}" />
+              <button class="btn btn-sm" id="sheetChSort" type="button">${sheetSortDesc ? "Terbaru" : "Terlama"}</button>
+            </div>
+            <div class="ch-grid" id="sheetChGrid" style="max-height:52vh;"></div>`);
+          const renderSheetList = () => {
+            const f = chs.filter((c) => !sheetQuery || String(c.chapter_number).includes(sheetQuery));
+            const o = sheetSortDesc ? f : [...f].reverse();
+            const g = document.getElementById("sheetChGrid");
+            if (!g) return;
+            g.innerHTML = o.map((c) => {
+              const isCur = c.chapter_id === chapterId;
+              const seen = isWatched(`Shinigami:${mangaId}:${c.chapter_id}`);
+              return `<button class="ch-box ${isCur ? "btn-active" : (seen ? "watched" : "")}" data-schid="${esc(c.chapter_id)}">
+                <div class="ch-box-top"><span class="ch-box-title">Ch ${esc(c.chapter_number)}</span>${isCur ? `<span class="pill ok" style="padding:1px 6px;font-size:10px;">Aktif</span>` : ""}</div>
+              </button>`;
+            }).join("");
+            g.querySelectorAll("[data-schid]").forEach((b) => b.onclick = () => { closeSheet(); go(`#/read/${encodeURIComponent(mangaId)}/${encodeURIComponent(b.dataset.schid)}`); });
+          };
+          renderSheetList();
+          document.getElementById("sheetChSearch").oninput = (e) => { sheetQuery = e.target.value; renderSheetList(); };
+          document.getElementById("sheetChSort").onclick = (e) => { sheetSortDesc = !sheetSortDesc; e.currentTarget.textContent = sheetSortDesc ? "Terbaru" : "Terlama"; renderSheetList(); };
+        };
+        document.getElementById("rdChBtn").onclick = openChSheet;
+
         document.getElementById("rdBack").onclick = () => go(`#/detail/shinigami/${encodeURIComponent(mangaId)}`);
-        document.getElementById("rdJump").onchange = (e) => go(`#/read/${encodeURIComponent(mangaId)}/${encodeURIComponent(e.target.value)}`);
         document.getElementById("rdWidth").onchange = (e) => {
           setPref("readerWidth", e.target.value);
           document.getElementById("rdCanvas").className = `reader-canvas ${e.target.value}`;
