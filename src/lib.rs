@@ -330,6 +330,22 @@ struct PageQuery {
     page: Option<u32>,
     sort: Option<String>,
     category: Option<String>,
+    genre: Option<String>,
+    country: Option<String>,
+    year: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct DmQuery {
+    q: Option<String>,
+    page: Option<u32>,
+    sort: Option<String>,
+    longer_than: Option<u32>,
+}
+
+#[derive(Deserialize)]
+struct DmHlsQuery {
+    url: String,
 }
 
 #[derive(Deserialize)]
@@ -664,18 +680,336 @@ fn parse_videonode_servers(html: &str) -> Vec<Value> {
 
 async fn api_lk21_list(State(state): State<Arc<AppState>>, Query(q): Query<PageQuery>) -> Response {
     let page = q.page.unwrap_or(1).max(1);
-    let section = match q.sort.as_deref().unwrap_or("latest") {
-        "populer" => "populer",
-        "rating" => "rating",
-        "most-commented" => "most-commented",
-        _ => "latest",
+    let route = if let Some(ref g) = q.genre.as_deref().filter(|s| !s.is_empty() && *s != "all") {
+        format!("genre/{}", pct_encode(g))
+    } else if let Some(ref c) = q.country.as_deref().filter(|s| !s.is_empty() && *s != "all") {
+        format!("country/{}", pct_encode(c))
+    } else if let Some(ref y) = q.year.as_deref().filter(|s| !s.is_empty() && *s != "all") {
+        format!("year/{}", pct_encode(y))
+    } else {
+        match q.sort.as_deref().unwrap_or("latest") {
+            "populer" => "populer".to_string(),
+            "rating" => "rating".to_string(),
+            "most-commented" => "most-commented".to_string(),
+            "release" => "release".to_string(),
+            _ => "latest".to_string(),
+        }
     };
-    let url = format!("{LK21_BASE}/{section}/page/{page}");
+    let url = format!("{LK21_BASE}/{route}/page/{page}");
     let (html, hit) = match fetch_html_cached(&state, &url, &format!("{LK21_BASE}/"), LIST_TTL).await {
         Ok(x) => x,
         Err((s, m)) => return json_error(s, m),
     };
-    ok_cached_json(json!({ "page": page, "sort": section, "data": parse_lk21_cards(&html) }), hit, 180)
+    ok_cached_json(json!({ "page": page, "route": route, "data": parse_lk21_cards(&html) }), hit, 180)
+}
+
+async fn api_lk21_search(State(state): State<Arc<AppState>>, Query(q): Query<SankaSearchQuery>) -> Response {
+    let kw = q.q.trim();
+    if kw.is_empty() {
+        return ok_cached_json(json!({ "data": [] }), true, 60);
+    }
+    let url = format!("https://gudangvape.com/search.php?s={}&page=1", pct_encode(kw));
+    let req = state
+        .http
+        .get(&url)
+        .header(header::USER_AGENT, DEFAULT_UA)
+        .header(header::ORIGIN, LK21_BASE)
+        .header(header::REFERER, format!("{LK21_BASE}/"));
+    let resp = match req.send().await {
+        Ok(r) => r,
+        Err(e) => return json_error(StatusCode::BAD_GATEWAY, format!("lk21 search failed: {e}")),
+    };
+    let val: Value = match resp.json().await {
+        Ok(v) => v,
+        Err(e) => return json_error(StatusCode::BAD_GATEWAY, format!("lk21 search json failed: {e}")),
+    };
+    let items: Vec<Value> = val
+        .get("data")
+        .and_then(|d| d.as_array())
+        .map(|arr| {
+            arr.iter()
+                .map(|x| {
+                    let poster = x.get("poster").and_then(|v| v.as_str()).unwrap_or("");
+                    let full_poster = if poster.starts_with("http") {
+                        poster.to_string()
+                    } else if !poster.is_empty() {
+                        format!("https://poster.assetsy.de/wp-content/uploads/{}", poster.trim_start_matches('/'))
+                    } else {
+                        String::new()
+                    };
+                    json!({
+                        "slug": x.get("slug").and_then(|v| v.as_str()).unwrap_or(""),
+                        "title": x.get("title").and_then(|v| v.as_str()).unwrap_or(""),
+                        "poster": full_poster,
+                        "rating": x.get("rating").map(|v| v.to_string()).unwrap_or_default(),
+                        "year": x.get("year").map(|v| v.to_string()).unwrap_or_default(),
+                        "quality": x.get("quality").and_then(|v| v.as_str()).unwrap_or(""),
+                        "type": x.get("type").and_then(|v| v.as_str()).unwrap_or("movie"),
+                        "episode": x.get("episode").cloned().unwrap_or(Value::Null),
+                        "season": x.get("season").cloned().unwrap_or(Value::Null),
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    ok_cached_json(json!({ "data": items }), false, 120)
+}
+
+async fn api_drama_dm(State(state): State<Arc<AppState>>, Query(q): Query<DmQuery>) -> Response {
+    let page = q.page.unwrap_or(1).max(1);
+    let sort = match q.sort.as_deref().unwrap_or("relevance") {
+        "visited" => "visited",
+        "recent" => "recent",
+        _ => "relevance",
+    };
+    let kw = q.q.as_deref().map(|s| s.trim()).filter(|s| !s.is_empty()).unwrap_or("drama china full sub indo");
+    let min_len = q.longer_than.unwrap_or(if kw.to_ascii_lowercase().contains("drama") { 25 } else { 0 });
+    let len_param = if min_len > 0 { format!("&longer_than={min_len}") } else { String::new() };
+    let url = format!(
+        "https://api.dailymotion.com/videos?search={}&page={page}&limit=24&sort={sort}{len_param}&fields=id,title,duration,views_total,thumbnail_480_url,embed_url,created_time",
+        pct_encode(kw)
+    );
+    match fetch_json_cached(&state, &url, false, LIST_TTL).await {
+        Ok((v, hit)) => ok_cached_json(v, hit, 180),
+        Err((s, m)) => json_error(s, m),
+    }
+}
+
+fn is_allowed_dm_host(url: &str) -> bool {
+    reqwest::Url::parse(url)
+        .ok()
+        .filter(|u| u.scheme() == "https" || u.scheme() == "http")
+        .and_then(|u| u.host_str().map(|h| h.to_ascii_lowercase()))
+        .map(|h| {
+            h == "dailymotion.com"
+                || h.ends_with(".dailymotion.com")
+                || h == "dmcdn.net"
+                || h.ends_with(".dmcdn.net")
+        })
+        .unwrap_or(false)
+}
+
+fn rewrite_m3u8_dm(body: &str, base: &reqwest::Url) -> String {
+    let uri_re = Regex::new(r#"URI="([^"]+)""#).unwrap();
+    let to_proxy = |raw: &str| -> String {
+        let trimmed = raw.trim().split('#').next().unwrap_or("");
+        let resolved = base
+            .join(trimmed)
+            .map(|u| u.to_string())
+            .unwrap_or_else(|_| trimmed.to_string());
+        let clean = resolved.split('#').next().unwrap_or(&resolved);
+        format!("/api/drama/dm/hls?url={}", pct_encode(clean))
+    };
+    let mut out = String::with_capacity(body.len() + 512);
+    for line in body.lines() {
+        let t = line.trim();
+        if t.is_empty() {
+            out.push('\n');
+        } else if t.starts_with('#') {
+            let replaced = uri_re.replace_all(line, |caps: &regex::Captures| {
+                format!(r#"URI="{}""#, to_proxy(&caps[1]))
+            });
+            out.push_str(&replaced);
+            out.push('\n');
+        } else {
+            out.push_str(&to_proxy(t));
+            out.push('\n');
+        }
+    }
+    out
+}
+
+async fn api_drama_dm_info(
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<String>,
+) -> Response {
+    let clean_id = id.trim();
+    if clean_id.is_empty() || !clean_id.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-') {
+        return json_error(StatusCode::BAD_REQUEST, "invalid dailymotion id");
+    }
+    let meta_url = format!("https://www.dailymotion.com/player/metadata/video/{clean_id}");
+    let resp = match state
+        .http
+        .get(&meta_url)
+        .header(header::USER_AGENT, DEFAULT_UA)
+        .header(header::REFERER, "https://www.dailymotion.com/")
+        .send()
+        .await
+    {
+        Ok(r) => r,
+        Err(e) => return json_error(StatusCode::BAD_GATEWAY, format!("dm metadata failed: {e}")),
+    };
+    if !resp.status().is_success() {
+        return json_error(StatusCode::BAD_GATEWAY, format!("dm metadata HTTP {}", resp.status().as_u16()));
+    }
+    let meta: Value = match resp.json().await {
+        Ok(v) => v,
+        Err(e) => return json_error(StatusCode::BAD_GATEWAY, format!("dm metadata parse: {e}")),
+    };
+    if let Some(err) = meta.get("error").and_then(|v| v.as_object()) {
+        let msg = err.get("title").and_then(|v| v.as_str()).unwrap_or("video unavailable");
+        return json_error(StatusCode::NOT_FOUND, msg);
+    }
+    let m3u8 = meta
+        .pointer("/qualities/auto/0/url")
+        .and_then(|v| v.as_str())
+        .unwrap_or("");
+    let mut resolved_stream = m3u8.to_string();
+    if !m3u8.is_empty() && m3u8.contains("cdndirector.dailymotion.com") {
+        let mut master_text = String::new();
+        for attempt in 0..3 {
+            if let Ok(mr) = state
+                .http
+                .get(m3u8)
+                .header(header::USER_AGENT, DEFAULT_UA)
+                .header(header::REFERER, "https://www.dailymotion.com/")
+                .send()
+                .await
+            {
+                if mr.status().is_success() {
+                    if let Ok(text) = mr.text().await {
+                        if text.contains("#EXTM3U") {
+                            master_text = text;
+                            break;
+                        }
+                    }
+                }
+            }
+            #[cfg(windows)]
+            {
+                use std::os::windows::process::CommandExt;
+                let url_owned = m3u8.to_string();
+                let ua_hdr = format!("User-Agent: {DEFAULT_UA}");
+                if let Ok(Ok(out)) = tokio::task::spawn_blocking(move || {
+                    std::process::Command::new("curl.exe")
+                        .args([
+                            "-4", "-s", "--max-time", "10",
+                            "-H", &ua_hdr,
+                            "-H", "Referer: https://www.dailymotion.com/",
+                            &url_owned,
+                        ])
+                        .creation_flags(0x08000000)
+                        .output()
+                })
+                .await
+                {
+                    if out.status.success() {
+                        let s = String::from_utf8_lossy(&out.stdout).into_owned();
+                        if s.contains("#EXTM3U") {
+                            master_text = s;
+                            break;
+                        }
+                    }
+                }
+            }
+            if attempt < 2 {
+                tokio::time::sleep(Duration::from_millis(180)).await;
+            }
+        }
+        if let Some(sub) = master_text
+            .lines()
+            .map(|l| l.trim())
+            .find(|l| l.starts_with("http"))
+            .and_then(|l| l.split('#').next())
+        {
+            resolved_stream = sub.to_string();
+        }
+    }
+    let stream_url = if resolved_stream.is_empty() {
+        String::new()
+    } else {
+        format!("/api/drama/dm/hls?url={}", pct_encode(&resolved_stream))
+    };
+    let thumb = meta
+        .pointer("/thumbnails/720")
+        .or_else(|| meta.pointer("/thumbnails/480"))
+        .or_else(|| meta.pointer("/thumbnails/360"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("");
+    let owner = meta
+        .pointer("/owner/screenname")
+        .or_else(|| meta.pointer("/owner/username"))
+        .and_then(|v| v.as_str())
+        .unwrap_or("Dailymotion");
+    let desc = meta.get("description").and_then(|v| v.as_str()).unwrap_or("");
+    let payload = json!({
+        "id": clean_id,
+        "title": meta.get("title").and_then(|v| v.as_str()).unwrap_or(clean_id),
+        "description": desc,
+        "duration": meta.get("duration").and_then(|v| v.as_u64()).unwrap_or(0),
+        "thumbnail": thumb,
+        "owner": owner,
+        "stream_url": stream_url,
+    });
+    ok_cached_json(payload, false, 120)
+}
+
+async fn api_drama_dm_hls(
+    State(state): State<Arc<AppState>>,
+    headers: axum::http::HeaderMap,
+    Query(q): Query<DmHlsQuery>,
+) -> Response {
+    let target = q.url.trim().split('#').next().unwrap_or("");
+    if !is_allowed_dm_host(target) {
+        return json_error(StatusCode::FORBIDDEN, "host not allowed");
+    }
+    let mut req = state
+        .http
+        .get(target)
+        .header(header::USER_AGENT, DEFAULT_UA)
+        .header(header::REFERER, "https://www.dailymotion.com/");
+    if let Some(rng) = headers.get(header::RANGE) {
+        req = req.header(header::RANGE, rng.clone());
+    }
+    let resp = match req.send().await {
+        Ok(r) => r,
+        Err(e) => return json_error(StatusCode::BAD_GATEWAY, format!("dm hls fetch failed: {e}")),
+    };
+    let status = StatusCode::from_u16(resp.status().as_u16()).unwrap_or(StatusCode::BAD_GATEWAY);
+    if !resp.status().is_success() {
+        return json_error(status, format!("dm hls upstream HTTP {}", resp.status().as_u16()));
+    }
+    let final_url = resp.url().clone();
+    let ct = resp
+        .headers()
+        .get(header::CONTENT_TYPE)
+        .and_then(|v| v.to_str().ok())
+        .unwrap_or("")
+        .to_string();
+    let is_m3u8 = ct.to_ascii_lowercase().contains("mpegurl")
+        || final_url.path().to_ascii_lowercase().ends_with(".m3u8");
+    if is_m3u8 {
+        let text = match resp.text().await {
+            Ok(t) => t,
+            Err(e) => return json_error(StatusCode::BAD_GATEWAY, format!("dm hls read: {e}")),
+        };
+        let rewritten = rewrite_m3u8_dm(&text, &final_url);
+        let mut r = (StatusCode::OK, rewritten).into_response();
+        r.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/vnd.apple.mpegurl"));
+        r.headers_mut().insert(header::ACCESS_CONTROL_ALLOW_ORIGIN, HeaderValue::from_static("*"));
+        r.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-cache"));
+        return r;
+    }
+    let accept_ranges = resp.headers().get(header::ACCEPT_RANGES).cloned();
+    let content_range = resp.headers().get(header::CONTENT_RANGE).cloned();
+    let bytes = match resp.bytes().await {
+        Ok(b) => b,
+        Err(e) => return json_error(StatusCode::BAD_GATEWAY, format!("dm segment read: {e}")),
+    };
+    let out_ct = if ct.is_empty() {
+        if final_url.path().ends_with(".mp4") { "video/mp4" } else { "video/iso.segment" }
+    } else {
+        ct.as_str()
+    };
+    let mut r = (status, bytes).into_response();
+    if let Ok(hv) = HeaderValue::from_str(out_ct) {
+        r.headers_mut().insert(header::CONTENT_TYPE, hv);
+    }
+    if let Some(ar) = accept_ranges { r.headers_mut().insert(header::ACCEPT_RANGES, ar); }
+    if let Some(cr) = content_range { r.headers_mut().insert(header::CONTENT_RANGE, cr); }
+    r.headers_mut().insert(header::ACCESS_CONTROL_ALLOW_ORIGIN, HeaderValue::from_static("*"));
+    r.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=3600"));
+    r
 }
 
 async fn api_lk21_comments(State(state): State<Arc<AppState>>, Query(q): Query<Lk21CommentsQuery>) -> Response {
@@ -695,14 +1029,22 @@ async fn api_lk21_comments(State(state): State<Arc<AppState>>, Query(q): Query<L
 
 async fn api_nd_list(State(state): State<Arc<AppState>>, Query(q): Query<PageQuery>) -> Response {
     let page = q.page.unwrap_or(1).max(1);
-    let path = match q.category.as_deref().unwrap_or("latest-series") {
-        "populer" => "populer",
-        "rating" => "rating",
-        "ongoing" => "series/ongoing",
-        "complete" => "series/complete",
-        "west" => "series/west",
-        "asian" => "series/asian",
-        _ => "latest-series",
+    let path = if let Some(ref g) = q.genre.as_deref().filter(|s| !s.is_empty() && *s != "all") {
+        format!("genre/{}", pct_encode(g))
+    } else if let Some(ref c) = q.country.as_deref().filter(|s| !s.is_empty() && *s != "all") {
+        format!("country/{}", pct_encode(c))
+    } else if let Some(ref y) = q.year.as_deref().filter(|s| !s.is_empty() && *s != "all") {
+        format!("year/{}", pct_encode(y))
+    } else {
+        match q.category.as_deref().unwrap_or("latest-series") {
+            "populer" => "populer".to_string(),
+            "rating" => "rating".to_string(),
+            "ongoing" => "series/ongoing".to_string(),
+            "complete" => "series/complete".to_string(),
+            "west" => "series/west".to_string(),
+            "asian" => "series/asian".to_string(),
+            _ => "latest-series".to_string(),
+        }
     };
     let url = format!("{ND_BASE}/{path}/page/{page}");
     let (html, hit) = match fetch_html_cached(&state, &url, &format!("{ND_BASE}/"), LIST_TTL).await {
@@ -1463,6 +1805,7 @@ async fn api_img_proxy(
 
 pub fn build_router() -> Router {
     let http = Client::builder()
+        .http1_title_case_headers()
         .timeout(Duration::from_secs(15))
         .build()
         .expect("failed to build reqwest client");
@@ -1507,6 +1850,10 @@ pub fn build_router() -> Router {
         .route("/api/donghua/episode/{slug}", get(api_donghua_episode))
         .route("/api/film/lk21", get(api_lk21_list))
         .route("/api/film/lk21/comments", get(api_lk21_comments))
+        .route("/api/film/lk21/search", get(api_lk21_search))
+        .route("/api/drama/dm", get(api_drama_dm))
+        .route("/api/drama/dm/info/{id}", get(api_drama_dm_info))
+        .route("/api/drama/dm/hls", get(api_drama_dm_hls))
         .route("/api/series/nd", get(api_nd_list))
         .route("/api/series/nd/detail/{slug}", get(api_nd_detail))
         .route("/api/series/nd/episode/{slug}", get(api_nd_episode))
