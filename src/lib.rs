@@ -30,6 +30,7 @@ const ND_BASE: &str = "https://tv1.nontondrama.vip";
 const LK21_ARTALK_BASE: &str = "https://social.santai.lol";
 const DRAMABOX_BASE: &str = "https://www.dramaboxdb.com";
 const DRAMABOX_UA: &str = "okhttp/4.10.0";
+const NOVEL_BASE: &str = "https://novelringan.com";
 
 async fn dramabox_build_id(state: &AppState) -> Result<String, (StatusCode, String)> {
     let url = format!("{DRAMABOX_BASE}/in/");
@@ -558,7 +559,10 @@ async fn api_sources() -> Json<Value> {
             { "id": "donghua", "category": "donghua", "name": "Donghua / Anichin (Sanka)", "base": format!("{SANKA_BASE}/anime/donghua"), "status": "online" },
             { "id": "shinigami", "category": "komik", "name": "Shinigami API", "base": SHINIGAMI_BASE, "status": "online" },
             { "id": "lk21", "category": "film", "name": "LK21 Film (Direct Scrape)", "base": LK21_BASE, "status": "online" },
-            { "id": "dramabox", "category": "drama", "name": "DramaBox (Direct MP4)", "base": DRAMABOX_BASE, "status": "online" }
+            { "id": "nontondrama", "category": "series", "name": "NontonDrama Series", "base": ND_BASE, "status": "online" },
+            { "id": "dramabox", "category": "drama", "name": "DramaBox (Direct MP4)", "base": DRAMABOX_BASE, "status": "online" },
+            { "id": "dailymotion", "category": "drama", "name": "Dailymotion (Gratis Full HLS)", "base": "https://api.dailymotion.com", "status": "online" },
+            { "id": "novelringan", "category": "novel", "name": "NovelRingan (LN/WN Indo)", "base": NOVEL_BASE, "status": "online" }
         ],
         "film_repos_to_connect": [
             { "name": "annurdien/IDLIX-API", "stack": "Node.js / Puppeteer", "note": "Film & series Sub Indo + Cloudflare bypass" },
@@ -1742,6 +1746,321 @@ async fn api_video_extract(
     Json(json!({ "type": "fallback", "url": target })).into_response()
 }
 
+/* ---------------- NOVELRINGAN (INDONESIAN LIGHT NOVEL / WEB NOVEL) ---------------- */
+fn b64_decode_utf8(input: &str) -> String {
+    let mut out = Vec::with_capacity(input.len() * 3 / 4);
+    let mut buf: u32 = 0;
+    let mut bits: u32 = 0;
+    for b in input.bytes() {
+        let val = match b {
+            b'A'..=b'Z' => (b - b'A') as u32,
+            b'a'..=b'z' => (b - b'a' + 26) as u32,
+            b'0'..=b'9' => (b - b'0' + 52) as u32,
+            b'+' => 62,
+            b'/' => 63,
+            b'=' => break,
+            _ => continue,
+        };
+        buf = (buf << 6) | val;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            out.push(((buf >> bits) & 0xFF) as u8);
+        }
+    }
+    String::from_utf8_lossy(&out).trim().to_string()
+}
+
+fn novel_abs_url(path: &str) -> String {
+    let p = path.trim();
+    if p.is_empty() {
+        String::new()
+    } else if p.starts_with("http://") || p.starts_with("https://") {
+        p.to_string()
+    } else if p.starts_with('/') {
+        format!("{NOVEL_BASE}{p}")
+    } else {
+        format!("{NOVEL_BASE}/{p}")
+    }
+}
+
+fn strip_html_tags(input: &str) -> String {
+    let script_re = Regex::new(r"(?is)<script[^>]*>.*?</script>").unwrap();
+    let style_re = Regex::new(r"(?is)<style[^>]*>.*?</style>").unwrap();
+    let tag_re = Regex::new(r"<[^>]+>").unwrap();
+    let ws_re = Regex::new(r"\s+").unwrap();
+    let c1 = script_re.replace_all(input, "");
+    let c2 = style_re.replace_all(&c1, "");
+    let plain = tag_re.replace_all(&c2, " ");
+    ws_re.replace_all(&html_unescape_basic(&plain), " ").trim().to_string()
+}
+
+fn parse_novel_cards(html: &str) -> Vec<Value> {
+    let mut items = Vec::new();
+    let mut seen = HashSet::new();
+    // Matches <li> blocks across home rank-row, latest-grid, /top-novel/, /genre/, and /?s= search
+    let li_re = Regex::new(r"(?is)<li[^>]*>(.*?)</li>").unwrap();
+    let slug_re = Regex::new(r#"href="(?:https?://novelringan\.com)?/series/([^"/]+)/?""#).unwrap();
+    let cover_re = Regex::new(r#"data-cover="([^"]+)""#).unwrap();
+    let title_alt_re = Regex::new(r#"alt="([^"]+)""#).unwrap();
+    let title_anchor_re = Regex::new(r#"(?is)<strong[^>]*class="list-title"[^>]*>\s*<a[^>]*>(.*?)</a>"#).unwrap();
+    let rank_name_re = Regex::new(r#"(?is)class="rank-name"[^>]*>(.*?)</span>\s*</a>"#).unwrap();
+    let kind_re = Regex::new(r#"(?is)class="list-kind"[^>]*>([^<]+)<"#).unwrap();
+    let latest_re = Regex::new(r#"(?is)class="list-latest"[^>]*>\s*<a[^>]*>([^<]+)<"#).unwrap();
+    let jsonld_re = Regex::new(r#"(?is)"url":"https://novelringan\.com/series/([^"/]+)/?","name":"([^"]+)""#).unwrap();
+    let mut jsonld_titles: HashMap<String, String> = HashMap::new();
+    for c in jsonld_re.captures_iter(html) {
+        jsonld_titles.insert(c[1].to_string(), html_unescape_basic(&c[2]));
+    }
+
+    for li_cap in li_re.captures_iter(html) {
+        let block = &li_cap[1];
+        let Some(sc) = slug_re.captures(block) else { continue; };
+        let slug = sc[1].to_string();
+        if slug.is_empty() || seen.contains(&slug) { continue; }
+        let img = cover_re
+            .captures(block)
+            .map(|c| novel_abs_url(&c[1]))
+            .unwrap_or_default();
+        let title = title_anchor_re
+            .captures(block)
+            .map(|c| strip_html_tags(&c[1]))
+            .filter(|s| !s.is_empty())
+            .or_else(|| jsonld_titles.get(&slug).cloned())
+            .or_else(|| {
+                title_alt_re
+                    .captures(block)
+                    .map(|c| html_unescape_basic(c[1].trim()))
+                    .filter(|s| !s.is_empty())
+            })
+            .or_else(|| {
+                rank_name_re
+                    .captures(block)
+                    .map(|c| {
+                        let s = strip_html_tags(&c[1]);
+                        let s = s.trim_start_matches(|ch: char| ch.is_ascii_digit() || ch.is_whitespace());
+                        Regex::new(r"(?i)\s+(?:Ch\.|Chapter)\s*\d+.*$").unwrap().replace(s, "").trim().to_string()
+                    })
+                    .filter(|s| !s.is_empty())
+            })
+            .unwrap_or_else(|| slug.replace('-', " "));
+        let title = Regex::new(r"(?i)\s+(?:Ch\.|Chapter)\s*\d+.*$").unwrap().replace(&title, "").trim().to_string();
+        let status = kind_re
+            .captures(block)
+            .map(|c| html_unescape_basic(c[1].trim()))
+            .unwrap_or_default();
+        let latest = latest_re
+            .captures(block)
+            .map(|c| html_unescape_basic(c[1].trim()))
+            .unwrap_or_default();
+        seen.insert(slug.clone());
+        items.push(json!({
+            "slug": slug,
+            "title": title,
+            "img": img,
+            "status": status,
+            "latest": latest,
+        }));
+    }
+    items
+}
+
+async fn api_novel_list(State(state): State<Arc<AppState>>, Query(q): Query<PageQuery>) -> Response {
+    let page = q.page.unwrap_or(1).max(1);
+    let url = if let Some(g) = q.genre.as_deref().map(|s| s.trim()).filter(|s| !s.is_empty() && *s != "all") {
+        if page > 1 {
+            format!("{NOVEL_BASE}/genre/{}/page/{page}/", pct_encode(g))
+        } else {
+            format!("{NOVEL_BASE}/genre/{}/", pct_encode(g))
+        }
+    } else {
+        match q.sort.as_deref().unwrap_or("latest") {
+            "top-harian" => format!("{NOVEL_BASE}/top-novel/?period=harian"),
+            "top-mingguan" => format!("{NOVEL_BASE}/top-novel/?period=mingguan"),
+            "top-semua" => format!("{NOVEL_BASE}/top-novel/"),
+            _ => {
+                if page > 1 {
+                    format!("{NOVEL_BASE}/page/{page}/")
+                } else {
+                    format!("{NOVEL_BASE}/")
+                }
+            }
+        }
+    };
+    let referer = format!("{NOVEL_BASE}/");
+    match fetch_html_cached(&state, &url, &referer, LIST_TTL).await {
+        Ok((html, hit)) => {
+            let items = parse_novel_cards(&html);
+            let has_next = html.contains(&format!("/page/{}/", page + 1));
+            ok_cached_json(json!({ "data": items, "page": page, "hasNext": has_next }), hit, 180)
+        }
+        Err((s, m)) => json_error(s, m),
+    }
+}
+
+async fn api_novel_search(State(state): State<Arc<AppState>>, Query(q): Query<SankaSearchQuery>) -> Response {
+    let kw = q.q.trim();
+    if kw.is_empty() {
+        return ok_cached_json(json!({ "data": [] }), false, 60);
+    }
+    let url = format!("{NOVEL_BASE}/?s={}", pct_encode(kw));
+    let referer = format!("{NOVEL_BASE}/");
+    match fetch_html_cached(&state, &url, &referer, LIST_TTL).await {
+        Ok((html, hit)) => ok_cached_json(json!({ "data": parse_novel_cards(&html) }), hit, 120),
+        Err((s, m)) => json_error(s, m),
+    }
+}
+
+async fn api_novel_detail(State(state): State<Arc<AppState>>, Path(slug): Path<String>) -> Response {
+    let clean = slug.trim().trim_matches('/');
+    if clean.is_empty() {
+        return json_error(StatusCode::BAD_REQUEST, "invalid novel slug");
+    }
+    let detail_url = format!("{NOVEL_BASE}/series/{}/", pct_encode(clean));
+    let ch_url = format!("{NOVEL_BASE}/series/{}/chapters/", pct_encode(clean));
+    let referer = format!("{NOVEL_BASE}/");
+
+    let (d_res, c_res) = tokio::join!(
+        fetch_html_cached(&state, &detail_url, &referer, DETAIL_TTL),
+        fetch_json_cached(&state, &ch_url, false, LIST_TTL),
+    );
+    let (html, hit) = match d_res {
+        Ok(x) => x,
+        Err((s, m)) => return json_error(s, m),
+    };
+    let title = Regex::new(r"(?is)<h1[^>]*>(.*?)</h1>").unwrap()
+        .captures(&html)
+        .map(|c| strip_html_tags(&c[1]))
+        .unwrap_or_else(|| clean.replace('-', " "));
+    let cover = Regex::new(r#"(?is)class="cover-img"[^>]*data-cover="([^"]+)""#).unwrap()
+        .captures(&html)
+        .or_else(|| Regex::new(r#"data-cover="([^"]+)""#).unwrap().captures(&html))
+        .map(|c| novel_abs_url(&c[1]))
+        .unwrap_or_default();
+    let status = Regex::new(r#"(?is)class="series-kind"[^>]*>(.*?)</p>"#).unwrap()
+        .captures(&html)
+        .map(|c| strip_html_tags(&c[1]))
+        .unwrap_or_default();
+    let rating = Regex::new(r#"(?is)<dt>Skor</dt>\s*<dd>([^<]+)"#).unwrap()
+        .captures(&html)
+        .map(|c| c[1].trim().to_string())
+        .unwrap_or_default();
+    let synopsis = Regex::new(r#"(?is)class="synopsis[^"]*"[^>]*>(.*?)</div>"#).unwrap()
+        .captures(&html)
+        .map(|c| strip_html_tags(&c[1]))
+        .unwrap_or_default();
+    let mut orig_title = String::new();
+    let mut author = String::new();
+    let fact_re = Regex::new(r#"(?is)<dt>([^<]+)</dt>\s*<dd>[^<]*<span[^>]*data-t=['"]([^'"]+)['"]"#).unwrap();
+    for fc in fact_re.captures_iter(&html) {
+        let k = fc[1].trim().to_lowercase();
+        let v = b64_decode_utf8(&fc[2]);
+        if k.contains("judul asli") { orig_title = v; }
+        else if k.contains("penulis") { author = v; }
+    }
+    let genre_re = Regex::new(r#"href="/genre/([^"/]+)/?"[^>]*>([^<]+)</a>"#).unwrap();
+    let mut genres = Vec::new();
+    let mut gseen = HashSet::new();
+    for gc in genre_re.captures_iter(&html) {
+        let name = html_unescape_basic(gc[2].trim());
+        if !name.is_empty() && name.to_lowercase() != "genre" && gseen.insert(gc[1].to_string()) {
+            genres.push(json!({ "slug": gc[1].to_string(), "name": name }));
+        }
+    }
+    let chapters: Vec<Value> = c_res
+        .ok()
+        .and_then(|(v, _)| v.get("chapters").and_then(|x| x.as_array()).cloned())
+        .map(|arr| {
+            arr.into_iter()
+                .filter_map(|row| {
+                    let cols = row.as_array()?;
+                    let ch_slug = cols.first()?.as_str()?.trim();
+                    let label = cols.get(1).and_then(|x| x.as_str()).unwrap_or(ch_slug);
+                    let date = cols.get(2).and_then(|x| x.as_str()).unwrap_or("");
+                    Some(json!({ "slug": ch_slug, "title": label, "date": date }))
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+
+    ok_cached_json(json!({
+        "slug": clean,
+        "title": title,
+        "orig_title": orig_title,
+        "author": author,
+        "img": cover,
+        "status": status,
+        "rating": rating,
+        "synopsis": synopsis,
+        "genres": genres,
+        "chapters": chapters,
+        "chapter_count": chapters.len(),
+    }), hit, 300)
+}
+
+async fn api_novel_read(State(state): State<Arc<AppState>>, Path(chapter_slug): Path<String>) -> Response {
+    let clean = chapter_slug.trim().trim_matches('/');
+    if clean.is_empty() {
+        return json_error(StatusCode::BAD_REQUEST, "invalid chapter slug");
+    }
+    let url = format!("{NOVEL_BASE}/{}/", pct_encode(clean));
+    let referer = format!("{NOVEL_BASE}/");
+    let (html, hit) = match fetch_html_cached(&state, &url, &referer, DETAIL_TTL).await {
+        Ok(x) => x,
+        Err((s, m)) => return json_error(s, m),
+    };
+    let title = Regex::new(r"(?is)<h1[^>]*>(.*?)</h1>").unwrap()
+        .captures(&html)
+        .map(|c| strip_html_tags(&c[1]))
+        .unwrap_or_else(|| clean.replace('-', " "));
+    let series_re = Regex::new(r#"(?is)class="reader-series"[^>]*>\s*<a[^>]*href="/series/([^"/]+)/?"[^>]*>(.*?)</a>"#).unwrap();
+    let (series_slug, series_title) = series_re
+        .captures(&html)
+        .map(|c| (c[1].to_string(), strip_html_tags(&c[2])))
+        .unwrap_or_default();
+    let raw_body = if let Some(start) = html.find(r#"class="reader-body""#) {
+        let slice = &html[start..];
+        let after_gt = slice.find('>').map(|i| i + 1).unwrap_or(0);
+        let body_start = &slice[after_gt..];
+        let end = body_start.find("</article>").or_else(|| body_start.find(r#"class="reader-nav""#)).unwrap_or(body_start.len());
+        body_start[..end].to_string()
+    } else {
+        String::new()
+    };
+    let ad_re = Regex::new(r#"(?is)<div[^>]*class="(?:ad-body|nrln)"[^>]*>.*?</div>"#).unwrap();
+    let script_re = Regex::new(r"(?is)<script[^>]*>.*?</script>").unwrap();
+    let style_re = Regex::new(r"(?is)<style[^>]*>.*?</style>").unwrap();
+    let cleaned_body = style_re.replace_all(&script_re.replace_all(&ad_re.replace_all(&raw_body, ""), ""), "").into_owned();
+    let p_re = Regex::new(r"(?is)<p[^>]*>(.*?)</p>").unwrap();
+    let mut paragraphs: Vec<String> = p_re
+        .captures_iter(&cleaned_body)
+        .map(|c| strip_html_tags(&c[1]))
+        .filter(|s| !s.is_empty())
+        .collect();
+    if paragraphs.is_empty() && !cleaned_body.is_empty() {
+        let fallback = strip_html_tags(&cleaned_body);
+        if !fallback.is_empty() { paragraphs.push(fallback); }
+    }
+    let prev = Regex::new(r#"rel="prev"[^>]*href="/([^"/]+)/?""#).unwrap()
+        .captures(&html)
+        .map(|c| c[1].to_string())
+        .unwrap_or_default();
+    let next = Regex::new(r#"rel="next"[^>]*href="/([^"/]+)/?""#).unwrap()
+        .captures(&html)
+        .map(|c| c[1].to_string())
+        .unwrap_or_default();
+
+    ok_cached_json(json!({
+        "slug": clean,
+        "title": title,
+        "series_slug": series_slug,
+        "series_title": series_title,
+        "paragraphs": paragraphs,
+        "prev": prev,
+        "next": next,
+    }), hit, 600)
+}
+
 async fn api_img_proxy(
     State(state): State<Arc<AppState>>,
     Query(q): Query<ImgQuery>,
@@ -1766,6 +2085,8 @@ async fn api_img_proxy(
         req = req.header(header::REFERER, format!("{LK21_BASE}/"));
     } else if target.contains("dramaboxdb.com") {
         req = req.header(header::REFERER, "https://www.dramaboxdb.com/");
+    } else if target.contains("novelringan.com") {
+        req = req.header(header::REFERER, format!("{NOVEL_BASE}/"));
     }
 
     let resp = match req.send().await {
@@ -1854,6 +2175,10 @@ pub fn build_router() -> Router {
         .route("/api/drama/dm", get(api_drama_dm))
         .route("/api/drama/dm/info/{id}", get(api_drama_dm_info))
         .route("/api/drama/dm/hls", get(api_drama_dm_hls))
+        .route("/api/novel/list", get(api_novel_list))
+        .route("/api/novel/search", get(api_novel_search))
+        .route("/api/novel/detail/{slug}", get(api_novel_detail))
+        .route("/api/novel/read/{chapter_slug}", get(api_novel_read))
         .route("/api/series/nd", get(api_nd_list))
         .route("/api/series/nd/detail/{slug}", get(api_nd_detail))
         .route("/api/series/nd/episode/{slug}", get(api_nd_episode))

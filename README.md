@@ -1,54 +1,93 @@
-# introvertArea
+<div align="center">
+  <img src="docs/media/logo-cat.svg" alt="Introvert Area Logo" width="84" height="84" />
+  <h1>Introvert Area</h1>
+  <p>Satu aplikasi ringan tanpa iklan untuk streaming &amp; membaca lintas <strong>7 kategori · 9 sumber</strong>.<br/>Windows Desktop (Tauri) · Android APK (Flutter WebView) · Single-binary Rust (<code>axum</code>).</p>
+  <p>
+    <a href="https://itzluthfi.github.io/introvertArea/"><strong>Landing Page</strong></a> ·
+    <a href="https://github.com/itzluthfi/introvertArea/releases/latest"><strong>Releases</strong></a> ·
+    <a href="https://github.com/itzluthfi/introvertArea/releases/latest/download/Introvert_2.0.0_x64-setup.exe">Windows Setup</a> ·
+    <a href="https://github.com/itzluthfi/introvertArea/releases/latest/download/introvert-android-v2.0.0.apk">Android APK</a>
+  </p>
+  <p>
+    <img src="https://img.shields.io/badge/Anime-Otakudesu%20%C2%B7%20Samehadaku-18181b?style=flat-square&labelColor=09090b&color=27272a" alt="Anime" />
+    <img src="https://img.shields.io/badge/Donghua-Anichin-18181b?style=flat-square&labelColor=09090b&color=27272a" alt="Donghua" />
+    <img src="https://img.shields.io/badge/Komik-Shinigami-18181b?style=flat-square&labelColor=09090b&color=27272a" alt="Komik" />
+    <img src="https://img.shields.io/badge/Novel-NovelRingan-18181b?style=flat-square&labelColor=09090b&color=27272a" alt="Novel" />
+    <img src="https://img.shields.io/badge/Film-LK21-18181b?style=flat-square&labelColor=09090b&color=27272a" alt="Film" />
+    <img src="https://img.shields.io/badge/Series-NontonDrama-18181b?style=flat-square&labelColor=09090b&color=27272a" alt="Series" />
+    <img src="https://img.shields.io/badge/Drama-DramaBox%20%C2%B7%20Dailymotion-18181b?style=flat-square&labelColor=09090b&color=27272a" alt="Drama" />
+  </p>
+</div>
 
-Unified lightweight media hub built with **Rust (`axum` + `tokio` + `reqwest`)** and an embedded zero-bundler dark-glass UI (`static/index.html`). Zero ads, local browser history, zero-DB analytics, and single-binary deployment.
+---
+
+## Sumber Aktif
+
+| Kategori | Sumber | Format / Catatan |
+| --- | --- | --- |
+| **Anime** | Otakudesu, Samehadaku | Ongoing, completed, movies, jadwal rilis, filter genre, server/quality switcher, direct MP4 |
+| **Donghua** | Anichin | Latest, ongoing, completed, auto-pilih server non-`[ADS]`, penanda tonton |
+| **Komik** | Shinigami (`api.shinigami.io`) | Manhwa / Manga / Manhua + badge bendera, search & sort chapter, auto-scroll reader, komentar live |
+| **Novel** | NovelRingan (`novelringan.com`) | 6,700+ LN/WN Bahasa Indonesia, daftar chapter penuh JSON, reader in-app (Dark/Sepia/OLED, A-/A+, Serif/Sans) |
+| **Film** | LK21 (`tv14.lk21official.cc`) | Scrape native + filter Genre/Country/Year, search JSON upstream, komentar asli Artalk |
+| **Series** | NontonDrama (`tv1.nontondrama.vip`) | Tab terpisah, multi-season/episode, filter Genre/Country/Year |
+| **Drama** | DramaBox & Dailymotion | DramaBox native direct 720p MP4 (tanpa Node bridge) + Dailymotion full-duration drama Sub Indo via proxy HLS in-app |
+
+*(Catatan: Playback Melolo belum disertakan karena endpoint upstream diblokir `shark risk control` / `code: 300001`.)*
+
+## Fitur Utama
+- **Tanpa iklan & direct IP perangkat sendiri** — server tertanam di binary Rust / Tauri (Windows) dan proxy Dart lokal (Android).
+- **UI 1:1 lintas platform** — desktop, web, dan Android APK memakai antarmuka `static/index.html` yang sama.
+- **Pencarian global & per kategori** — satu kolom cari lintas semua sumber, plus search bar khusus di tiap halaman kategori.
+- **Reader & Player in-app** — HLS proxy Dailymotion bebas redirect, kontrol kecepatan, auto-resume, auto-scroll komik, dan reader novel bebas distraksi.
+- **Penyimpanan lokal tanpa database** — history, bookmark, marker episode/chapter selesai, dan ekspor/impor JSON di `localStorage`.
+- **Analitik lokal opsional** — `POST /api/track` & `GET /api/analytics` tersimpan ke `analytics.json`.
 
 ## Preview
 
-### Beranda (Home)
-![Introvert Home](docs/screenshots/01-home.png)
+| Beranda | Anime |
+| :---: | :---: |
+| ![Beranda](docs/screenshots/01-home.webp) | ![Anime](docs/screenshots/02-anime.webp) |
 
-### Katalog Anime (Otakudesu & Samehadaku)
-![Anime Catalog](docs/screenshots/02-anime.png)
+| Donghua | Komik |
+| :---: | :---: |
+| ![Donghua](docs/screenshots/08-donghua.webp) | ![Komik](docs/screenshots/03-komik.webp) |
 
-### Katalog Komik (Shinigami — Manhwa / Manga / Manhua)
-![Komik Catalog](docs/screenshots/03-komik.png)
+| Film (LK21) | Series (NontonDrama) |
+| :---: | :---: |
+| ![Film LK21](docs/screenshots/04-film-lk21.webp) | ![Series NontonDrama](docs/screenshots/09-series-nd.webp) |
 
-### Katalog Film (LK21)
-![Film LK21 Catalog](docs/screenshots/04-film-lk21.png)
+| Drama (DramaBox & Dailymotion) | Detail Komik & Komentar |
+| :---: | :---: |
+| ![Drama](docs/screenshots/05-drama-dramabox.webp) | ![Detail Komik](docs/screenshots/06-komik-detail.webp) |
 
-### Katalog Drama Pendek (DramaBox)
-![DramaBox Catalog](docs/screenshots/05-drama-dramabox.png)
+| Komentar Asli LK21 |
+| :---: |
+| ![Komentar LK21](docs/screenshots/07-lk21-comments.webp) |
 
-### Halaman Detail Komik (Full Chapters & Komentar Sumber Asli)
-![Komik Detail](docs/screenshots/06-komik-detail.png)
+### Mobile (Android APK)
 
-### Halaman Watch Anime (In-App Direct MP4 / Server Switcher)
-![Anime Detail](docs/screenshots/07-anime-detail.png)
+<p align="center">
+  <img src="docs/screenshots/mobile-v2-home.webp" width="18%" alt="Mobile Home" />
+  <img src="docs/screenshots/mobile-anime.webp" width="18%" alt="Mobile Anime" />
+  <img src="docs/screenshots/mobile-komik.webp" width="18%" alt="Mobile Komik" />
+  <img src="docs/screenshots/mobile-film.webp" width="18%" alt="Mobile Film" />
+  <img src="docs/screenshots/mobile-series.webp" width="18%" alt="Mobile Series" />
+</p>
 
-## Sources Integrated
-- **Anime:** Otakudesu & Samehadaku (ongoing, completed, movies, release schedule, genre filter, pagination, server/quality switcher, Filedon direct MP4 + Download)
-- **Donghua:** Anichin (latest, ongoing, completed, season+episode sorting, non-`[ADS]` auto-selection, anti-popup sandbox)
-- **Komik (Manhwa / Manga / Manhua):** Shinigami (`api.shinigami.io` — country flag badges, genre/status filter, full chapter pagination loop, vertical strip reader with jump dropdown & keyboard shortcuts, live public comments, optional token-based bookmark/history sync)
-- **Film:** LK21 (`tv14.lk21official.cc` — direct pure-Rust scraper + `videonode.de/api.php` unwrapper, auto-prefers `CAST` & `HYDRAX`)
-- **Drama Pendek / Dracin:** DramaBox (via lightweight local Node bridge on `:3095` — direct 720p MP4 + Download)
+## Unduh & Jalankan
 
-## Key Features
-- Single-binary Rust server with gzip compression & in-memory TTL cache
-- Zero-DB browser storage (`localStorage` history, bookmarks, watched markers, video resume timestamp, Export/Import JSON)
-- Zero-DB analytics (`POST /api/track` via `sendBeacon`, `GET /api/analytics` persisted to `analytics.json`)
-- Anti-popup iframe sandbox & image proxy (`/api/img`)
-- Hover preview popover (desktop), architectural grid background, subtle shimmer on hover
-- Responsive desktop + native-style mobile bottom navigation & slide-in drawer
-- Optional `window.MXA_API_BASE` for static frontend hosting
-
-## Run Locally
-```bash
-cargo run --release
-# http://localhost:3000
-```
-
-## Docker
-```bash
-docker build -t introvert .
-docker run -d -p 3000:3000 -v $(pwd)/analytics.json:/app/analytics.json introvert
-```
+- **Windows (Tauri):** Unduh `Setup.exe`, `.msi`, atau `portable GUI` di [Releases](https://github.com/itzluthfi/introvertArea/releases/latest).
+- **Android:** Unduh APK universal di [Releases](https://github.com/itzluthfi/introvertArea/releases/latest).
+- **Self-Host (Rust):**
+  ```bash
+  git clone https://github.com/itzluthfi/introvertArea.git
+  cd introvertArea
+  cargo run --release
+  # http://localhost:3000
+  ```
+- **Docker:**
+  ```bash
+  docker build -t introvert .
+  docker run -d -p 3000:3000 -v $(pwd)/analytics.json:/app/analytics.json introvert
+  ```

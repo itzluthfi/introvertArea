@@ -1178,6 +1178,7 @@
       .tab[data-tab="film"] { display: none; }
       .tab[data-tab="series"] { display: none; }
       .tab[data-tab="drama"] { display: none; }
+      .tab[data-tab="novel"] { display: none; }
       .panel { padding: 12px; border-radius: 14px; }
       .player-shell { border-radius: 10px; margin-left: -4px; margin-right: -4px; width: calc(100% + 8px); }
       .ch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -1196,6 +1197,52 @@
       .page-head { gap: 8px; }
       .breadcrumb strong { max-width: 190px; }
       .ep-list { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+    }
+    /* NovelRingan anti-scrape flipped covers */
+    img[src*="flip-"], img[src*="flip%2D"] { transform: scaleY(-1); }
+    img[src*="flop-"], img[src*="flop%2D"] { transform: scaleX(-1); }
+    .card:hover img[src*="flip-"] { transform: scaleY(-1) scale(1.04); }
+    .card:hover img[src*="flop-"] { transform: scaleX(-1) scale(1.04); }
+
+    /* ---------------- NOVEL READER ---------------- */
+    .nv-wrap { max-width: 780px; margin: 0 auto; padding-bottom: 84px; transition: max-width 0.2s ease; }
+    .nv-wrap.wide { max-width: 1020px; }
+    .nv-paper {
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: #111116;
+      color: #e8e8ec;
+      padding: 36px clamp(18px, 4vw, 48px);
+      line-height: 1.85;
+      font-size: 17px;
+      font-family: Georgia, "Times New Roman", serif;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    .nv-paper.sans { font-family: var(--font); }
+    .nv-paper.sepia { background: #f4ecd8; color: #2b2419; border-color: rgba(80, 60, 30, 0.22); }
+    .nv-paper.oled { background: #000; color: #d8d8dc; border-color: rgba(255,255,255,0.08); }
+    .nv-paper p { margin: 0 0 1.15em; text-wrap: pretty; }
+    .nv-paper h1 { font-size: clamp(20px, 3vw, 28px); line-height: 1.25; margin: 0 0 22px; font-weight: 700; letter-spacing: -0.02em; }
+    .nv-controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 14px; }
+    .nv-nav-bar {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 10px;
+      border-radius: 99px;
+      background: rgba(12, 12, 16, 0.9);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+    }
+    @media (max-width: 720px) {
+      .nv-paper { padding: 22px 16px; border-radius: 12px; }
+      .nv-nav-bar { width: calc(100% - 20px); justify-content: space-between; }
     }
     @media (prefers-reduced-motion: reduce) {
       * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
@@ -1226,6 +1273,7 @@
         <button class="tab" data-tab="movies"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M17 4v16M2 12h20"/></svg>Film</button>
         <button class="tab" data-tab="series"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="m8 3 4 4 4-4"/></svg>Series</button>
         <button class="tab" data-tab="drama"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="m10 9 5 3-5 3z"/></svg>Drama</button>
+        <button class="tab" data-tab="novel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>Novel</button>
         <button class="tab" data-tab="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>History</button>
         <button class="tab" data-tab="film"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M17 4v16M2 12h20"/></svg><span class="lbl-desktop">Stats &amp; Repo</span><span class="lbl-mobile">Stats</span></button>
       </nav>
@@ -1247,7 +1295,8 @@
     </div>
     <button class="drawer-link" data-dtab="movies">Film (LK21)</button>
     <button class="drawer-link" data-dtab="series">Series (NontonDrama)</button>
-    <button class="drawer-link" data-dtab="drama">Drama Pendek (DramaBox)</button>
+    <button class="drawer-link" data-dtab="drama">Drama Pendek (DramaBox / DM)</button>
+    <button class="drawer-link" data-dtab="novel">Novel (NovelRingan Indo)</button>
     <button class="drawer-link" data-dtab="film">Stats &amp; Repo</button>
     <button class="drawer-link" data-dtab="history">History &amp; Bookmark</button>
     <button class="drawer-link" data-dtab="anime">Anime (Otakudesu / Samehadaku)</button>
@@ -1283,6 +1332,20 @@
       const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
       return h > 0 ? `${h}j ${m}m` : `${m}m`;
     };
+    function normalizeNovelRingan(v) {
+      return (v?.data || []).map((x) => ({
+        source: "NovelRingan", kind: "novel", id: x.slug || "", title: x.title || "Tanpa judul",
+        img: x.img || "",
+        sub: [x.status, x.latest].filter(Boolean).join(" · ") || "Novel Indo",
+        raw: x,
+      }));
+    }
+    const NOVEL_GENRES = [
+      ["all","Semua"],["action","Action"],["adventure","Adventure"],["comedy","Comedy"],["drama","Drama"],
+      ["eastern","Eastern"],["fantasy","Fantasy"],["game","Game"],["harem","Harem"],["historical","Historical"],
+      ["horror","Horror"],["martial-arts","Martial Arts"],["mystery","Mystery"],["psychological","Psychological"],
+      ["romance","Romance"],["sci-fi","Sci-Fi"],["slice-of-life","Slice of Life"],["supernatural","Supernatural"],["xianxia","Xianxia"]
+    ];
     function normalizeDailymotion(v) {
       return (v?.list || []).map((x) => ({
         source: "Dailymotion", kind: "dm", id: x.id || "", title: x.title || "Tanpa judul",
@@ -1311,6 +1374,8 @@
       ndCountry: "all",
       ndYear: "all",
       dramaSource: "all",
+      novelSort: "latest",
+      novelGenre: "all",
       catQuery: "",
       rdAutoSpeed: 0,
       page: 1,
@@ -1480,6 +1545,7 @@
       Otakudesu: "https://www.google.com/s2/favicons?domain=otakudesu.show&sz=64",
       Samehadaku: "https://www.google.com/s2/favicons?domain=samehadaku.how&sz=64",
       Donghua: "https://www.google.com/s2/favicons?domain=anichin.moe&sz=64",
+      NovelRingan: "https://www.google.com/s2/favicons?domain=novelringan.com&sz=64",
       GitHub: "https://www.google.com/s2/favicons?domain=github.com&sz=64",
     };
     const FLAG_ICONS = {
@@ -1493,6 +1559,7 @@
         : s.includes("Otakudesu") || s === "otakudesu" ? "Otakudesu"
         : s.includes("Samehadaku") || s === "samehadaku" ? "Samehadaku"
         : s.includes("Donghua") || s === "donghua" ? "Donghua"
+        : s.includes("NovelRingan") || s === "novelringan" ? "NovelRingan"
         : s === "GitHub" ? "GitHub" : "";
       return key ? `<img class="src-logo" src="${SOURCE_LOGOS[key]}" alt="" loading="lazy" decoding="async" />` : "";
     };
@@ -1566,7 +1633,7 @@
       state.tab = tab;
       document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
       const mt = document.getElementById("menuToggleBtn");
-      if (mt) mt.classList.toggle("has-active", tab === "drama" || tab === "series" || tab === "film");
+      if (mt) mt.classList.toggle("has-active", tab === "drama" || tab === "series" || tab === "film" || tab === "novel");
       requestAnimationFrame(moveTabPill);
     }
 
@@ -1679,6 +1746,7 @@
       if (item.kind === "drama" || item.kind === "dm") return `<span class="badge-type" title="Drama">${FLAG_ICONS.manhua}<span class="type-text">${item.kind === "dm" ? "Full" : "Drama"}</span></span>`;
       if (item.kind === "film") return `<span class="badge-type" title="Film"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M17 4v16M2 12h20"/></svg><span class="type-text">Film</span></span>`;
       if (item.kind === "series") return `<span class="badge-type" title="Series"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="m8 3 4 4 4-4"/></svg><span class="type-text">Series</span></span>`;
+      if (item.kind === "novel") return `<span class="badge-type" title="Novel"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span class="type-text">Novel</span></span>`;
       if (item.kind === "anime") return `<span class="badge-type" title="Anime">${FLAG_ICONS.manga}<span class="type-text">Anime</span></span>`;
       if (item.kind === "donghua") return `<span class="badge-type" title="Donghua">${FLAG_ICONS.manhua}<span class="type-text">Donghua</span></span>`;
       const f = item.format || "manhwa";
@@ -1832,7 +1900,7 @@
       state.cache = {};
 
       if (q) {
-        const [sh, otk, smh, dh, lk, dr, dm] = await Promise.allSettled([
+        const [sh, otk, smh, dh, lk, dr, dm, nv] = await Promise.allSettled([
           getJson(`/api/manhwa/shinigami?limit=24&q=${encodeURIComponent(q)}`),
           getJson(`/api/anime/search?q=${encodeURIComponent(q)}`),
           getJson(`/api/anime/samehadaku/search?q=${encodeURIComponent(q)}`),
@@ -1840,6 +1908,7 @@
           getJson(`/api/film/lk21/search?q=${encodeURIComponent(q)}`),
           getJson(`/api/drama/search?q=${encodeURIComponent(q)}`),
           getJson(`/api/drama/dm?q=${encodeURIComponent(q)}`),
+          getJson(`/api/novel/search?q=${encodeURIComponent(q)}`),
         ]);
         const shItems = sh.status === "fulfilled" ? normalizeShinigami(sh.value) : [];
         const otkItems = otk.status === "fulfilled" ? normalizeOtakudesu(otk.value) : [];
@@ -1852,7 +1921,8 @@
         const lkSeries = lkRaw.filter((x) => x.type === "series").map((x) => ({ source: "NontonDrama", kind: "series", id: x.slug, title: x.title, img: x.poster, sub: [x.episode ? `Ep ${x.episode}` : "", x.year, x.rating ? `★ ${x.rating}` : ""].filter(Boolean).join(" · "), raw: x }));
         const drItems = dr.status === "fulfilled" ? normalizeDramaBox(dr.value) : [];
         const dmItems = dm.status === "fulfilled" ? normalizeDailymotion(dm.value) : [];
-        const total = shItems.length + otkItems.length + smhItems.length + dhItems.length + lkMovies.length + lkSeries.length + drItems.length + dmItems.length;
+        const nvItems = nv.status === "fulfilled" ? normalizeNovelRingan(nv.value) : [];
+        const total = shItems.length + otkItems.length + smhItems.length + dhItems.length + lkMovies.length + lkSeries.length + drItems.length + dmItems.length + nvItems.length;
 
         let html = `<div class="status-strip"><span><span class="status-dot"></span>${total} hasil untuk "${esc(q)}"</span><button class="btn btn-sm" id="clearSearchBtn">Reset</button></div>`;
         let body = "";
@@ -1860,6 +1930,7 @@
         if (lkMovies.length) body += vis(renderSection("Film · LK21", lkMovies, "s_lkm", true));
         if (lkSeries.length) body += vis(renderSection("Series · NontonDrama", lkSeries, "s_lks", true));
         if (shItems.length) body += vis(renderSection("Komik · Shinigami", shItems, "s_sh", true));
+        if (nvItems.length) body += vis(renderSection("Novel · NovelRingan", nvItems, "s_nv", true));
         if (otkItems.length) body += vis(renderSection("Anime · Otakudesu", otkItems, "s_otk", true));
         if (smhItems.length) body += vis(renderSection("Anime · Samehadaku", smhItems, "s_smh", true));
         if (dhItems.length) body += vis(renderSection("Donghua · Anichin", dhItems, "s_dh", true));
@@ -1946,6 +2017,8 @@
         else if (t === "drama") {
           jobs.push(getJson(`/api/drama/dm?q=${encodeURIComponent(cq)}`).then((v) => ({ id: "cq_dm", title: `Dailymotion: "${cq}"`, items: normalizeDailymotion(v) })));
           jobs.push(getJson(`/api/drama/search?q=${encodeURIComponent(cq)}`).then((v) => ({ id: "cq_dr", title: `DramaBox: "${cq}"`, items: normalizeDramaBox(v) })));
+        } else if (t === "novel") {
+          jobs.push(getJson(`/api/novel/search?q=${encodeURIComponent(cq)}`).then((v) => ({ id: "cq_nv", title: `Novel: "${cq}"`, items: normalizeNovelRingan(v) })));
         }
       } else if (t === "movies") {
         const cleanLk = p === 1 && state.lkSort === "latest" && state.lkGenre === "all" && state.lkCountry === "all" && state.lkYear === "all";
@@ -1986,6 +2059,17 @@
         if (state.dramaSource === "all" || state.dramaSource === "dramabox") {
           jobs.push(getJson("/api/drama/home").then((v) => ({ id: "dr_all", title: "Rekomendasi & Trending · DramaBox", items: normalizeDramaBox(v), ranked: true })));
         }
+      } else if (t === "novel") {
+        const cleanNv = p === 1 && state.novelSort === "latest" && state.novelGenre === "all";
+        if (cleanNv) {
+          jobs.push(getJson("/api/novel/list?sort=top-harian").then((v) => ({ id: "nv_top", title: "Populer Harian · NovelRingan", items: normalizeNovelRingan(v).slice(0, 12), ranked: true })));
+          jobs.push(getJson("/api/novel/list?sort=latest&page=1").then((v) => ({ id: "nv_lat", title: "Terbaru · NovelRingan", items: normalizeNovelRingan(v), hasNext: Boolean(v?.hasNext) })));
+        } else {
+          const qs = new URLSearchParams({ page: String(p), sort: state.novelSort });
+          if (state.novelGenre !== "all") qs.set("genre", state.novelGenre);
+          const lbl = state.novelGenre !== "all" ? `Genre: ${state.novelGenre}` : state.novelSort.replace("top-", "Top ").replace("latest", "Terbaru");
+          jobs.push(getJson(`/api/novel/list?${qs}`).then((v) => ({ id: "nv", title: `Novel · ${lbl} (Hal ${p})`, items: normalizeNovelRingan(v), hasNext: Boolean(v?.hasNext) })));
+        }
       }
 
       const settled = await Promise.allSettled(jobs);
@@ -2014,7 +2098,7 @@
       let activeFilterCount = 0;
       if (t === "all") {
         const srcs = [["all", "Semua"], ["Otakudesu", "Otakudesu"], ["Samehadaku", "Samehadaku"], ["Donghua", "Donghua"], ["Shinigami", "Shinigami"]];
-        filterHtml = `<div class="cat-toolbar"><div class="chip-row">${srcs.map(([v, l]) => `<button class="chip ${sf === v ? "active" : ""}" data-src="${v}">${v === "all" ? "" : sourceLogoHtml(v)}${l}</button>`).join("")}<button class="chip" id="quickSeriesBtn" type="button">Series</button><button class="chip" id="quickDramaBtn" type="button">Drama</button></div></div>`;
+        filterHtml = `<div class="cat-toolbar"><div class="chip-row">${srcs.map(([v, l]) => `<button class="chip ${sf === v ? "active" : ""}" data-src="${v}">${v === "all" ? "" : sourceLogoHtml(v)}${l}</button>`).join("")}<button class="chip" id="quickSeriesBtn" type="button">Series</button><button class="chip" id="quickDramaBtn" type="button">Drama</button><button class="chip" id="quickNovelBtn" type="button">Novel</button></div></div>`;
       } else if (t === "anime") {
         if (sf !== "all") activeFilterCount++;
         if (state.genreFilter !== "all") activeFilterCount++;
@@ -2059,6 +2143,13 @@
         filterHtml = `<div class="cat-toolbar">
           <div class="chip-row">${[["all","Semua"],["dailymotion","Dailymotion (Gratis)"],["dramabox","DramaBox"]].map(([v,l]) => `<button class="chip ${state.dramaSource === v ? "active" : ""}" data-drsrc="${v}">${l}</button>`).join("")}</div>
           ${catSearchBox("Cari drama China...")}
+        </div>`;
+      } else if (t === "novel") {
+        if (state.novelGenre !== "all") activeFilterCount++;
+        filterHtml = `<div class="cat-toolbar">
+          <div class="chip-row">${[["latest","Terbaru"],["top-harian","Top Harian"],["top-mingguan","Top Mingguan"],["top-semua","Top Semua"]].map(([v,l]) => `<button class="chip ${state.novelSort === v && state.novelGenre === "all" ? "active" : ""}" data-nvsort="${v}">${l}</button>`).join("")}</div>
+          ${catSearchBox("Cari judul novel...")}
+          <div class="cat-actions"><button class="btn btn-sm filter-btn" id="openFilterBtn" type="button" aria-label="Filter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>${activeFilterCount ? `<span class="filter-badge">${activeFilterCount}</span>` : ""}</button></div>
         </div>`;
       }
 
@@ -2158,6 +2249,9 @@
       if (qdBtn) qdBtn.onclick = () => go("#/drama");
       const qsBtn = document.getElementById("quickSeriesBtn");
       if (qsBtn) qsBtn.onclick = () => go("#/series");
+      const qnBtn = document.getElementById("quickNovelBtn");
+      if (qnBtn) qnBtn.onclick = () => go("#/novel");
+      appEl.querySelectorAll("[data-nvsort]").forEach((b) => b.onclick = () => { state.catQuery = ""; state.novelSort = b.dataset.nvsort; state.novelGenre = "all"; state.page = 1; renderHomeView(); });
       appEl.querySelectorAll("[data-lksort]").forEach((b) => b.onclick = () => { state.catQuery = ""; state.lkSort = b.dataset.lksort; state.lkGenre = "all"; state.lkCountry = "all"; state.lkYear = "all"; state.page = 1; renderHomeView(); });
       appEl.querySelectorAll("[data-ndcat-bar]").forEach((b) => b.onclick = () => { state.catQuery = ""; state.ndCat = b.dataset.ndcatBar; state.ndGenre = "all"; state.ndCountry = "all"; state.ndYear = "all"; state.page = 1; renderHomeView(); });
       appEl.querySelectorAll("[data-drsrc]").forEach((b) => b.onclick = () => { state.dramaSource = b.dataset.drsrc; state.page = 1; renderHomeView(); });
@@ -2209,6 +2303,13 @@
           sheetPanel.querySelectorAll("[data-sndc]").forEach((b) => b.onclick = () => { state.catQuery = ""; state.ndCountry = b.dataset.sndc; state.ndGenre = "all"; state.ndYear = "all"; state.page = 1; closeSheet(); renderHomeView(); });
           sheetPanel.querySelectorAll("[data-sndy]").forEach((b) => b.onclick = () => { state.catQuery = ""; state.ndYear = b.dataset.sndy; state.ndGenre = "all"; state.ndCountry = "all"; state.page = 1; closeSheet(); renderHomeView(); });
           document.getElementById("resetFilterBtn").onclick = () => { state.ndGenre = "all"; state.ndCountry = "all"; state.ndYear = "all"; state.ndCat = "latest-series"; state.page = 1; closeSheet(); renderHomeView(); };
+        } else if (t === "novel") {
+          openSheet("Filter Novel · NovelRingan", `
+            <div class="sheet-group"><span class="sheet-group-title">Genre</span><div class="sheet-chips">${NOVEL_GENRES.map(([v,l]) => `<button class="chip ${state.novelGenre === v ? "active" : ""}" data-snvgenre="${v}">${l}</button>`).join("")}</div></div>
+            <button class="btn btn-sm" id="resetFilterBtn" type="button">Reset filter</button>`);
+          sheetPanel.querySelectorAll("[data-snvgenre]").forEach((b) => b.onclick = () => { state.catQuery = ""; state.novelGenre = b.dataset.snvgenre; state.page = 1; closeSheet(); renderHomeView(); });
+          const rf = document.getElementById("resetFilterBtn");
+          if (rf) rf.onclick = () => { state.novelGenre = "all"; state.novelSort = "latest"; state.page = 1; closeSheet(); renderHomeView(); };
         }
       };
       appEl.querySelectorAll("[data-sub]").forEach((b) => b.onclick = () => { state.subTab = b.dataset.sub; state.genreFilter = "all"; state.page = 1; renderHomeView(); });
@@ -2362,6 +2463,7 @@
       else if (item.source === "NontonDrama") go(`#/detail/nd/${encodeURIComponent(item.id)}`);
       else if (item.source === "DramaBox") go(`#/detail/dramabox/${encodeURIComponent(item.id)}`);
       else if (item.source === "Dailymotion") go(`#/detail/dm/${encodeURIComponent(item.id)}`);
+      else if (item.source === "NovelRingan") go(`#/detail/novel/${encodeURIComponent(item.id)}`);
     }
 
     /* ---------------- STREAM EXTRACTOR + VIDEO PLAYER ---------------- */
@@ -2940,7 +3042,7 @@
           if (video.canPlayType("application/vnd.apple.mpegurl")) {
             video.src = d.stream_url;
           } else {
-            await ensureHls();
+            await loadHlsScript();
             if (window.Hls && Hls.isSupported()) {
               const hls = new Hls({ enableWorker: true, maxBufferLength: 30 });
               hls.loadSource(d.stream_url);
@@ -2955,6 +3057,168 @@
         appEl.innerHTML = `<div class="page-head"><div class="breadcrumb"><button class="btn btn-sm" id="backDm">← Kembali</button></div></div><div class="empty">Gagal memuat Dailymotion: ${esc(e.message)}</div>`;
         const b = document.getElementById("backDm");
         if (b) b.onclick = () => go("#/drama");
+      }
+    }
+
+    /* ---------------- NOVELRINGAN DETAIL & READER ---------------- */
+    const NV_READ_KEY = "introvert_nv_read_v1";
+    const NV_PREF_KEY = "introvert_nv_pref_v1";
+    const getNvReadMap = () => { try { return JSON.parse(localStorage.getItem(NV_READ_KEY) || "{}"); } catch { return {}; } };
+    const markNvRead = (chSlug) => { const m = getNvReadMap(); m[chSlug] = 1; try { localStorage.setItem(NV_READ_KEY, JSON.stringify(m)); } catch {} };
+    const getNvPrefs = () => { try { return Object.assign({ size: 17, font: "serif", theme: "dark", width: "narrow" }, JSON.parse(localStorage.getItem(NV_PREF_KEY) || "{}")); } catch { return { size: 17, font: "serif", theme: "dark", width: "narrow" }; } };
+    const saveNvPrefs = (p) => { try { localStorage.setItem(NV_PREF_KEY, JSON.stringify(p)); } catch {} };
+
+    async function renderNovelDetailPage(slug) {
+      destroyPlayer();
+      clearInterval(state.heroTimer);
+      window.scrollTo(0, 0);
+      appEl.innerHTML = loadingHtml("Memuat detail novel...");
+      try {
+        const d = await getJson(`/api/novel/detail/${encodeURIComponent(slug)}`);
+        const chapters = d.chapters || [];
+        const readMap = getNvReadMap();
+        const item = { source: "NovelRingan", kind: "novel", id: slug, title: d.title || slug, img: d.img || "", sub: [d.status, d.chapter_count ? `${d.chapter_count} Ch` : ""].filter(Boolean).join(" · ") };
+        pushHistory(item, "NovelRingan");
+        track("detail", "NovelRingan", item.title, slug);
+        const firstCh = chapters.length ? chapters[chapters.length - 1] : null;
+        const latestCh = chapters.length ? chapters[0] : null;
+        let chAsc = false;
+        let chQuery = "";
+
+        appEl.innerHTML = `
+          <div class="page-head">
+            <div class="breadcrumb"><button class="btn btn-sm" id="backNv">← Kembali</button><span>/</span><span>Novel</span><span>/</span><strong>${esc(item.title)}</strong></div>
+            <button class="btn btn-sm ${isBookmarked(item) ? "btn-primary" : ""}" id="nvSaveBtn">${isBookmarked(item) ? "Tersimpan" : "Simpan"}</button>
+          </div>
+          <div class="panel">
+            <div class="detail-banner">
+              ${d.img ? `<img class="detail-cover" src="${esc(proxyImg(d.img))}" alt="${esc(item.title)}" />` : ""}
+              <div class="detail-meta">
+                <h1>${esc(item.title)}</h1>
+                ${d.orig_title ? `<div style="color:var(--dim);font-size:12.5px;margin-bottom:8px;">${esc(d.orig_title)}</div>` : ""}
+                <div class="pill-row">
+                  <span class="pill ok">NovelRingan</span>
+                  ${d.status ? `<span class="pill">${esc(d.status)}</span>` : ""}
+                  ${d.rating ? `<span class="pill">★ ${esc(d.rating)}</span>` : ""}
+                  ${d.author ? `<span class="pill">${esc(d.author)}</span>` : ""}
+                  <span class="pill">${chapters.length} Chapter</span>
+                </div>
+                <div class="pill-row" style="margin-top:8px;">${(d.genres || []).map((g) => `<span class="pill">${esc(g.name)}</span>`).join("")}</div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
+                  ${firstCh ? `<button class="btn btn-primary" id="nvStartBtn">Mulai (${esc(firstCh.title)})</button>` : ""}
+                  ${latestCh && latestCh !== firstCh ? `<button class="btn" id="nvLatestBtn">Terbaru (${esc(latestCh.title)})</button>` : ""}
+                </div>
+              </div>
+            </div>
+            ${d.synopsis ? `<p class="syn" style="margin-top:16px;">${esc(d.synopsis)}</p>` : ""}
+          </div>
+          <div class="panel" style="margin-top:16px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+              <strong style="font-size:14.5px;">Daftar Chapter (${chapters.length})</strong>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <input id="nvChSearch" class="search-input" style="height:34px;width:160px;" type="search" placeholder="Cari chapter..." />
+                <button class="btn btn-sm" id="nvChSort" type="button">Terbaru ↓</button>
+              </div>
+            </div>
+            <div class="ch-grid" id="nvChGrid"></div>
+          </div>`;
+
+        const drawChapters = () => {
+          let list = chAsc ? [...chapters].reverse() : chapters;
+          if (chQuery) {
+            const ql = chQuery.toLowerCase();
+            list = list.filter((c) => (c.title || "").toLowerCase().includes(ql) || (c.slug || "").toLowerCase().includes(ql));
+          }
+          const grid = document.getElementById("nvChGrid");
+          grid.innerHTML = list.slice(0, 300).map((c) => `
+            <button class="ch-box ${readMap[c.slug] ? "read" : ""}" data-nvch="${esc(c.slug)}" type="button" style="text-align:left;">
+              <div style="font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${readMap[c.slug] ? "✓ " : ""}${esc(c.title)}</div>
+              ${c.date ? `<div style="font-size:11px;color:var(--dim);margin-top:2px;">${esc(c.date)}</div>` : ""}
+            </button>`).join("") || `<div class="empty">Chapter tidak ditemukan.</div>`;
+          grid.querySelectorAll("[data-nvch]").forEach((b) => b.onclick = () => go(`#/novel-read/${encodeURIComponent(b.dataset.nvch)}`));
+        };
+        drawChapters();
+        document.getElementById("backNv").onclick = () => go("#/novel");
+        document.getElementById("nvSaveBtn").onclick = (e) => {
+          toggleBookmark(item);
+          const saved = isBookmarked(item);
+          e.currentTarget.textContent = saved ? "Tersimpan" : "Simpan";
+          e.currentTarget.classList.toggle("btn-primary", saved);
+        };
+        const stBtn = document.getElementById("nvStartBtn");
+        if (stBtn && firstCh) stBtn.onclick = () => go(`#/novel-read/${encodeURIComponent(firstCh.slug)}`);
+        const ltBtn = document.getElementById("nvLatestBtn");
+        if (ltBtn && latestCh) ltBtn.onclick = () => go(`#/novel-read/${encodeURIComponent(latestCh.slug)}`);
+        document.getElementById("nvChSearch").addEventListener("input", (e) => { chQuery = e.target.value.trim(); drawChapters(); });
+        document.getElementById("nvChSort").onclick = (e) => { chAsc = !chAsc; e.currentTarget.textContent = chAsc ? "Terlama ↑" : "Terbaru ↓"; drawChapters(); };
+      } catch (e) {
+        appEl.innerHTML = `<div class="page-head"><button class="btn btn-sm" id="backNv">← Kembali</button></div><div class="empty">Gagal memuat novel: ${esc(e.message)}</div>`;
+        const b = document.getElementById("backNv");
+        if (b) b.onclick = () => go("#/novel");
+      }
+    }
+
+    async function renderNovelReaderPage(chSlug) {
+      destroyPlayer();
+      clearInterval(state.heroTimer);
+      window.scrollTo(0, 0);
+      appEl.innerHTML = loadingHtml("Memuat chapter novel...");
+      try {
+        const d = await getJson(`/api/novel/read/${encodeURIComponent(chSlug)}`);
+        markNvRead(chSlug);
+        const prefs = getNvPrefs();
+        if (d.series_slug) {
+          pushHistory({ source: "NovelRingan", kind: "novel", id: d.series_slug, title: d.series_title || d.title, img: "", sub: d.title }, "NovelRingan");
+        }
+        track("read", "NovelRingan", d.title || chSlug, chSlug);
+        const paras = (d.paragraphs || []).map((p) => `<p>${esc(p)}</p>`).join("") || `<p>Isi chapter kosong.</p>`;
+        appEl.innerHTML = `
+          <div class="nv-wrap ${prefs.width === "wide" ? "wide" : ""}" id="nvWrap">
+            <div class="page-head">
+              <div class="breadcrumb">
+                <button class="btn btn-sm" id="nvBackSeries">← ${esc(d.series_title ? d.series_title.slice(0, 26) : "Daftar")}</button>
+              </div>
+              <div class="nv-controls" style="margin:0;">
+                <button class="btn btn-sm" id="nvFontDec" type="button">A-</button>
+                <button class="btn btn-sm" id="nvFontInc" type="button">A+</button>
+                <button class="btn btn-sm" id="nvFontFam" type="button">${prefs.font === "serif" ? "Serif" : "Sans"}</button>
+                <button class="btn btn-sm" id="nvTheme" type="button">${prefs.theme === "sepia" ? "Sepia" : prefs.theme === "oled" ? "OLED" : "Dark"}</button>
+                <button class="btn btn-sm" id="nvWidth" type="button">${prefs.width === "wide" ? "Lebar" : "Sempit"}</button>
+              </div>
+            </div>
+            <article class="nv-paper ${prefs.font === "sans" ? "sans" : ""} ${prefs.theme === "sepia" ? "sepia" : prefs.theme === "oled" ? "oled" : ""}" id="nvPaper" style="font-size:${prefs.size}px;">
+              <h1>${esc(d.title)}</h1>
+              ${paras}
+            </article>
+            <nav class="nv-nav-bar">
+              <button class="btn btn-sm" id="nvPrevBtn" ${d.prev ? "" : "disabled"}>← Prev</button>
+              <button class="btn btn-sm" id="nvListBtn" ${d.series_slug ? "" : "disabled"}>Chapter</button>
+              <button class="btn btn-primary btn-sm" id="nvNextBtn" ${d.next ? "" : "disabled"}>Next →</button>
+            </nav>
+          </div>`;
+
+        const paper = document.getElementById("nvPaper");
+        const wrap = document.getElementById("nvWrap");
+        document.getElementById("nvBackSeries").onclick = () => d.series_slug ? go(`#/detail/novel/${encodeURIComponent(d.series_slug)}`) : go("#/novel");
+        document.getElementById("nvListBtn").onclick = () => d.series_slug && go(`#/detail/novel/${encodeURIComponent(d.series_slug)}`);
+        document.getElementById("nvPrevBtn").onclick = () => d.prev && go(`#/novel-read/${encodeURIComponent(d.prev)}`);
+        document.getElementById("nvNextBtn").onclick = () => d.next && go(`#/novel-read/${encodeURIComponent(d.next)}`);
+        document.getElementById("nvFontDec").onclick = () => { prefs.size = Math.max(14, prefs.size - 1); paper.style.fontSize = `${prefs.size}px`; saveNvPrefs(prefs); };
+        document.getElementById("nvFontInc").onclick = () => { prefs.size = Math.min(26, prefs.size + 1); paper.style.fontSize = `${prefs.size}px`; saveNvPrefs(prefs); };
+        document.getElementById("nvFontFam").onclick = (e) => { prefs.font = prefs.font === "serif" ? "sans" : "serif"; paper.classList.toggle("sans", prefs.font === "sans"); e.currentTarget.textContent = prefs.font === "serif" ? "Serif" : "Sans"; saveNvPrefs(prefs); };
+        document.getElementById("nvTheme").onclick = (e) => {
+          const order = ["dark", "sepia", "oled"];
+          prefs.theme = order[(order.indexOf(prefs.theme) + 1) % order.length];
+          paper.classList.remove("sepia", "oled");
+          if (prefs.theme !== "dark") paper.classList.add(prefs.theme);
+          e.currentTarget.textContent = prefs.theme === "sepia" ? "Sepia" : prefs.theme === "oled" ? "OLED" : "Dark";
+          saveNvPrefs(prefs);
+        };
+        document.getElementById("nvWidth").onclick = (e) => { prefs.width = prefs.width === "wide" ? "narrow" : "wide"; wrap.classList.toggle("wide", prefs.width === "wide"); e.currentTarget.textContent = prefs.width === "wide" ? "Lebar" : "Sempit"; saveNvPrefs(prefs); };
+      } catch (e) {
+        appEl.innerHTML = `<div class="page-head"><button class="btn btn-sm" id="backNvErr">← Kembali</button></div><div class="empty">Gagal memuat chapter: ${esc(e.message)}</div>`;
+        const b = document.getElementById("backNvErr");
+        if (b) b.onclick = () => go("#/novel");
       }
     }
 
@@ -3416,7 +3680,7 @@
       hideHoverCard();
       const h = (location.hash || "#/all").slice(1);
       const parts = h.split("/").filter(Boolean);
-      const isReader = parts[0] === "read" && Boolean(parts[1] && parts[2]);
+      const isReader = (parts[0] === "read" && Boolean(parts[1] && parts[2])) || (parts[0] === "novel-read" && Boolean(parts[1]));
       document.body.classList.toggle("is-reader", isReader);
       if (parts[0] === "detail" && parts[1] === "otakudesu" && parts[2]) { setActiveTab("anime"); return renderAnimePage("otakudesu", decodeURIComponent(parts[2])); }
       if (parts[0] === "detail" && parts[1] === "samehadaku" && parts[2]) { setActiveTab("anime"); return renderAnimePage("samehadaku", decodeURIComponent(parts[2])); }
@@ -3424,6 +3688,8 @@
       if (parts[0] === "detail" && parts[1] === "lk21" && parts[2]) { setActiveTab("movies"); return renderLk21Page(decodeURIComponent(parts[2])); }
       if (parts[0] === "detail" && parts[1] === "nd" && parts[2]) { setActiveTab("series"); return renderNdSeriesPage(decodeURIComponent(parts[2])); }
       if (parts[0] === "detail" && parts[1] === "dm" && parts[2]) { setActiveTab("drama"); return renderDailymotionPage(decodeURIComponent(parts[2])); }
+      if (parts[0] === "detail" && parts[1] === "novel" && parts[2]) { setActiveTab("novel"); return renderNovelDetailPage(decodeURIComponent(parts[2])); }
+      if (parts[0] === "novel-read" && parts[1]) { setActiveTab("novel"); return renderNovelReaderPage(decodeURIComponent(parts[1])); }
       if (parts[0] === "detail" && parts[1] === "dramabox" && parts[2]) { setActiveTab("drama"); return renderDramaBoxPage(decodeURIComponent(parts[2])); }
       if (parts[0] === "detail" && parts[1] === "shinigami" && parts[2]) { setActiveTab("manhwa"); return renderShinigamiDetailPage(decodeURIComponent(parts[2])); }
       if (parts[0] === "read" && parts[1] && parts[2]) { setActiveTab("manhwa"); return renderShinigamiReaderPage(decodeURIComponent(parts[1]), decodeURIComponent(parts[2])); }
@@ -3434,11 +3700,11 @@
         return renderHomeView();
       }
 
-      const tab = ["all", "anime", "donghua", "manhwa", "movies", "series", "drama", "history", "film"].includes(parts[0]) ? parts[0] : "all";
+      const tab = ["all", "anime", "donghua", "manhwa", "movies", "series", "drama", "novel", "history", "film"].includes(parts[0]) ? parts[0] : "all";
       state.sourceFilter = "all"; state.genreFilter = "all"; state.formatFilter = "all"; state.statusFilter = "all";
       state.lkSort = "latest"; state.lkGenre = "all"; state.lkCountry = "all"; state.lkYear = "all";
       state.ndCat = "latest-series"; state.ndGenre = "all"; state.ndCountry = "all"; state.ndYear = "all";
-      state.dramaSource = "all"; state.catQuery = "";
+      state.dramaSource = "all"; state.novelSort = "latest"; state.novelGenre = "all"; state.catQuery = "";
       state.sortFilter = "latest"; state.page = 1;
       state.subTab = tab === "donghua" ? "latest" : "ongoing";
       setActiveTab(tab);
