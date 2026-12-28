@@ -298,25 +298,64 @@
 
     main { max-width: 1360px; margin: 0 auto; padding: 18px 14px 72px; }
 
-    /* Ticker */
+    /* Interactive latest-release ticker */
     .ticker {
+      display: flex;
+      align-items: center;
       overflow: hidden;
       border: 1px solid var(--border);
       background: rgba(255, 255, 255, 0.025);
-      border-radius: 10px;
-      margin-bottom: 18px;
-      padding: 7px 0;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      padding: 5px;
+      gap: 6px;
+    }
+    .ticker-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.07);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text);
       white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .ticker-viewport {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent);
+      mask-image: linear-gradient(90deg, transparent, #000 3%, #000 97%, transparent);
     }
     .ticker-track {
       display: inline-flex;
-      gap: 28px;
-      padding-left: 20px;
-      font-family: var(--mono);
-      font-size: 11px;
-      color: var(--muted);
-      animation: marquee 36s linear infinite;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      animation: marquee 44s linear infinite;
     }
+    .ticker-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text);
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .ticker-item:hover { background: var(--surface-hover); border-color: var(--border-strong); }
+    .ticker-item .ti-title { max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+    .ticker-item .ti-sub { font-family: var(--mono); font-size: 10px; color: var(--dim); }
     .ticker:hover .ticker-track { animation-play-state: paused; }
     @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 
@@ -1266,77 +1305,101 @@
       } catch { return String(html ?? "").replace(/<[^>]*>/g, "").trim(); }
     };
 
-    async function loadLk21Comments(containerEl, slug, sort = "date_desc") {
+    async function loadLk21Comments(containerEl, slug, sort = "date_desc", append = false, offset = 0) {
       if (!containerEl) return;
-      containerEl.innerHTML = `<div class="empty" style="padding:18px 0;">Memuat komentar asli LK21...</div>`;
+      if (!append) containerEl.innerHTML = `<div class="empty" style="padding:18px 0;">Memuat komentar asli LK21...</div>`;
       try {
-        const res = await getJson(`/api/film/lk21/comments?slug=${encodeURIComponent(slug)}&limit=20&offset=0&sort=${sort}`);
+        const res = await getJson(`/api/film/lk21/comments?slug=${encodeURIComponent(slug)}&limit=20&offset=${offset}&sort=${sort}`);
         const list = res?.comments || [];
         const total = res?.count ?? list.length;
-        containerEl.innerHTML = `
-          <div class="section-head" style="margin-bottom:12px;">
-            <h2>Komentar LK21 (${total})</h2>
-            <div style="display:flex;gap:6px;">
-              <button class="btn btn-sm ${sort === "date_desc" ? "btn-active" : ""}" data-lksortc="date_desc">Terbaru</button>
-              <button class="btn btn-sm ${sort === "vote" ? "btn-active" : ""}" data-lksortc="vote">Populer</button>
+        const renderCards = (arr) => arr.map((c) => {
+          const nick = c.nick || "Anonim";
+          const text = stripTags(c.content_marked || c.content || "");
+          const vote = c.vote_up || c.vote || 0;
+          return `<div class="repo-card" style="padding:12px 14px;gap:5px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <strong style="font-size:13px;">${esc(nick)}</strong>
+              <span class="pill" style="font-size:10px;">+${vote}</span>
             </div>
-          </div>
-          ${list.length ? `<div style="display:flex;flex-direction:column;gap:10px;">
-            ${list.map((c) => {
-              const nick = c.nick || "Anonim";
-              const text = stripTags(c.content_marked || c.content || "");
-              const vote = c.vote_up || c.vote || 0;
-              return `<div class="repo-card" style="padding:12px 14px;gap:5px;">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                  <strong style="font-size:13px;">${esc(nick)}</strong>
-                  <span class="pill" style="font-size:10px;">+${vote}</span>
-                </div>
-                <div style="font-size:13px;color:var(--muted);line-height:1.5;overflow-wrap:anywhere;">${esc(text)}</div>
-              </div>`;
-            }).join("")}
-          </div>` : `<div class="empty" style="padding:18px 0;">Belum ada komentar untuk film ini.</div>`}`;
-        containerEl.querySelectorAll("[data-lksortc]").forEach((b) => {
-          b.onclick = () => loadLk21Comments(containerEl, slug, b.dataset.lksortc);
-        });
+            <div style="font-size:13px;color:var(--muted);line-height:1.5;overflow-wrap:anywhere;">${esc(text)}</div>
+          </div>`;
+        }).join("");
+        const loadedCount = append ? (containerEl.querySelectorAll(".repo-card").length + list.length) : list.length;
+        const hasMore = loadedCount < total && list.length > 0;
+        if (append) {
+          const listEl = containerEl.querySelector(".c-list");
+          if (listEl) listEl.insertAdjacentHTML("beforeend", renderCards(list));
+          const oldMore = containerEl.querySelector(".c-more");
+          if (oldMore) oldMore.remove();
+          if (hasMore) containerEl.insertAdjacentHTML("beforeend", `<div class="c-more" style="display:flex;justify-content:center;margin-top:12px;"><button class="btn btn-sm" id="lkMoreBtn" type="button">Muat lebih banyak (${total - loadedCount})</button></div>`);
+        } else {
+          containerEl.innerHTML = `
+            <div class="section-head" style="margin-bottom:12px;">
+              <h2>Komentar LK21 (${total})</h2>
+              <div style="display:flex;gap:6px;">
+                <button class="btn btn-sm ${sort === "date_desc" ? "btn-active" : ""}" data-lksortc="date_desc">Terbaru</button>
+                <button class="btn btn-sm ${sort === "vote" ? "btn-active" : ""}" data-lksortc="vote">Populer</button>
+              </div>
+            </div>
+            ${list.length ? `<div class="c-list" style="display:flex;flex-direction:column;gap:10px;">${renderCards(list)}</div>` : `<div class="empty" style="padding:18px 0;">Belum ada komentar untuk film ini.</div>`}
+            ${hasMore ? `<div class="c-more" style="display:flex;justify-content:center;margin-top:12px;"><button class="btn btn-sm" id="lkMoreBtn" type="button">Muat lebih banyak (${total - loadedCount})</button></div>` : ""}`;
+          containerEl.querySelectorAll("[data-lksortc]").forEach((b) => {
+            b.onclick = () => loadLk21Comments(containerEl, slug, b.dataset.lksortc, false, 0);
+          });
+        }
+        const mb = containerEl.querySelector("#lkMoreBtn");
+        if (mb) mb.onclick = () => { mb.disabled = true; mb.textContent = "Memuat..."; loadLk21Comments(containerEl, slug, sort, true, loadedCount); };
       } catch {
-        containerEl.innerHTML = `<div class="empty" style="padding:18px 0;">Komentar LK21 tidak tersedia.</div>`;
+        if (!append) containerEl.innerHTML = `<div class="empty" style="padding:18px 0;">Komentar LK21 tidak tersedia.</div>`;
       }
     }
 
-    async function loadShinigamiComments(containerEl, pageKey, sort = "date_desc") {
+    async function loadShinigamiComments(containerEl, pageKey, sort = "date_desc", append = false, offset = 0) {
       if (!containerEl) return;
-      containerEl.innerHTML = `<div class="empty" style="padding:18px 0;">Memuat komentar komunitas...</div>`;
+      if (!append) containerEl.innerHTML = `<div class="empty" style="padding:18px 0;">Memuat komentar komunitas...</div>`;
       try {
-        const res = await getJson(`/api/shinigami/comments?page_key=${encodeURIComponent(pageKey)}&limit=20&offset=0&sort=${sort}`);
+        const res = await getJson(`/api/shinigami/comments?page_key=${encodeURIComponent(pageKey)}&limit=20&offset=${offset}&sort=${sort}`);
         const list = res?.comments || [];
         const total = res?.count ?? list.length;
-        containerEl.innerHTML = `
-          <div class="section-head" style="margin-bottom:12px;">
-            <h2>Komentar (${total})</h2>
-            <div style="display:flex;gap:6px;">
-              <button class="btn btn-sm ${sort === "date_desc" ? "btn-active" : ""}" data-csort="date_desc">Terbaru</button>
-              <button class="btn btn-sm ${sort === "vote" ? "btn-active" : ""}" data-csort="vote">Populer</button>
+        const renderCards = (arr) => arr.map((c) => {
+          const nick = c.nick || "Anonim";
+          const text = stripTags(c.content_marked || c.content || "");
+          const vote = c.vote_up || c.vote || 0;
+          return `<div class="repo-card" style="padding:12px 14px;gap:5px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+              <strong style="font-size:13px;">${esc(nick)}</strong>
+              <span class="pill" style="font-size:10px;">+${vote}</span>
             </div>
-          </div>
-          ${list.length ? `<div style="display:flex;flex-direction:column;gap:10px;">
-            ${list.map((c) => {
-              const nick = c.nick || "Anonim";
-              const text = stripTags(c.content_marked || c.content || "");
-              const vote = c.vote_up || c.vote || 0;
-              return `<div class="repo-card" style="padding:12px 14px;gap:5px;">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                  <strong style="font-size:13px;">${esc(nick)}</strong>
-                  <span class="pill" style="font-size:10px;">+${vote}</span>
-                </div>
-                <div style="font-size:13px;color:var(--muted);line-height:1.5;overflow-wrap:anywhere;">${esc(text)}</div>
-              </div>`;
-            }).join("")}
-          </div>` : `<div class="empty" style="padding:18px 0;">Belum ada komentar.</div>`}`;
-        containerEl.querySelectorAll("[data-csort]").forEach((b) => {
-          b.onclick = () => loadShinigamiComments(containerEl, pageKey, b.dataset.csort);
-        });
+            <div style="font-size:13px;color:var(--muted);line-height:1.5;overflow-wrap:anywhere;">${esc(text)}</div>
+          </div>`;
+        }).join("");
+        const loadedCount = append ? (containerEl.querySelectorAll(".repo-card").length + list.length) : list.length;
+        const hasMore = loadedCount < total && list.length > 0;
+        if (append) {
+          const listEl = containerEl.querySelector(".c-list");
+          if (listEl) listEl.insertAdjacentHTML("beforeend", renderCards(list));
+          const oldMore = containerEl.querySelector(".c-more");
+          if (oldMore) oldMore.remove();
+          if (hasMore) containerEl.insertAdjacentHTML("beforeend", `<div class="c-more" style="display:flex;justify-content:center;margin-top:12px;"><button class="btn btn-sm" id="shMoreBtn" type="button">Muat lebih banyak (${total - loadedCount})</button></div>`);
+        } else {
+          containerEl.innerHTML = `
+            <div class="section-head" style="margin-bottom:12px;">
+              <h2>Komentar (${total})</h2>
+              <div style="display:flex;gap:6px;">
+                <button class="btn btn-sm ${sort === "date_desc" ? "btn-active" : ""}" data-csort="date_desc">Terbaru</button>
+                <button class="btn btn-sm ${sort === "vote" ? "btn-active" : ""}" data-csort="vote">Populer</button>
+              </div>
+            </div>
+            ${list.length ? `<div class="c-list" style="display:flex;flex-direction:column;gap:10px;">${renderCards(list)}</div>` : `<div class="empty" style="padding:18px 0;">Belum ada komentar.</div>`}
+            ${hasMore ? `<div class="c-more" style="display:flex;justify-content:center;margin-top:12px;"><button class="btn btn-sm" id="shMoreBtn" type="button">Muat lebih banyak (${total - loadedCount})</button></div>` : ""}`;
+          containerEl.querySelectorAll("[data-csort]").forEach((b) => {
+            b.onclick = () => loadShinigamiComments(containerEl, pageKey, b.dataset.csort, false, 0);
+          });
+        }
+        const mb = containerEl.querySelector("#shMoreBtn");
+        if (mb) mb.onclick = () => { mb.disabled = true; mb.textContent = "Memuat..."; loadShinigamiComments(containerEl, pageKey, sort, true, loadedCount); };
       } catch {
-        containerEl.innerHTML = `<div class="empty" style="padding:18px 0;">Komentar tidak tersedia.</div>`;
+        if (!append) containerEl.innerHTML = `<div class="empty" style="padding:18px 0;">Komentar tidak tersedia.</div>`;
       }
     }
     const readJson = (k, fallback) => { try { return JSON.parse(localStorage.getItem(k) || JSON.stringify(fallback)); } catch { return fallback; } };
@@ -1573,6 +1636,7 @@
     function typeBadgeHtml(item) {
       if (item.kind === "drama") return `<span class="badge-type" title="Drama">${FLAG_ICONS.manhua}<span class="type-text">Drama</span></span>`;
       if (item.kind === "film") return `<span class="badge-type" title="Film"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M17 4v16M2 12h20"/></svg><span class="type-text">Film</span></span>`;
+      if (item.kind === "series") return `<span class="badge-type" title="Series"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="m8 3 4 4 4-4"/></svg><span class="type-text">Series</span></span>`;
       if (item.kind === "anime") return `<span class="badge-type" title="Anime">${FLAG_ICONS.manga}<span class="type-text">Anime</span></span>`;
       if (item.kind === "donghua") return `<span class="badge-type" title="Donghua">${FLAG_ICONS.manhua}<span class="type-text">Donghua</span></span>`;
       const f = item.format || "manhwa";
@@ -1858,7 +1922,14 @@
         }
       }
 
-      const tickerText = tickerPool.slice(0, 12).map((x) => `${x.source.toUpperCase()} · ${x.title}`).join("   /   ");
+      const tickerItems = tickerPool.slice(0, 10);
+      state.cache["ticker_items"] = tickerItems;
+      const tickerPillsHtml = tickerItems.map((x, i) => `
+        <button class="ticker-item" type="button" data-tidx="${i}" title="${esc(x.title)}">
+          ${sourceLogoHtml(x.source)}
+          <span class="ti-title">${esc(x.title)}</span>
+          ${x.sub ? `<span class="ti-sub">${esc(x.sub.split("·")[0].trim())}</span>` : ""}
+        </button>`).join("");
       let filterHtml = "";
       let activeFilterCount = 0;
       if (t === "all") {
@@ -1940,7 +2011,7 @@
         state.cache["hero_strip"] = allItems.slice(0, 8);
 
         appEl.innerHTML = `
-          ${tickerText ? `<div class="ticker"><div class="ticker-track">${esc(tickerText)}   /   ${esc(tickerText)}</div></div>` : ""}
+          ${tickerItems.length ? `<div class="ticker"><span class="ticker-label"><span class="status-dot" style="margin:0;"></span>Baru</span><div class="ticker-viewport"><div class="ticker-track">${tickerPillsHtml}${tickerPillsHtml}</div></div></div>` : ""}
           ${filterHtml ? `<div class="filter-bar">${filterHtml}</div>` : ""}
           <div class="editorial-grid">
             <div>
@@ -1995,6 +2066,12 @@
         if (state.heroItems.length > 1) state.heroTimer = setInterval(() => { state.heroIdx = (state.heroIdx + 1) % state.heroItems.length; drawHero(); }, 6500);
       }
 
+      appEl.querySelectorAll("[data-tidx]").forEach((btn) => {
+        btn.onclick = () => {
+          const item = state.cache["ticker_items"]?.[Number(btn.dataset.tidx)];
+          if (item) openItemPage(item);
+        };
+      });
       appEl.querySelectorAll("[data-src]").forEach((b) => b.onclick = () => { state.sourceFilter = b.dataset.src; state.genreFilter = "all"; state.page = 1; renderHomeView(); });
       const qdBtn = document.getElementById("quickDramaBtn");
       if (qdBtn) qdBtn.onclick = () => go("#/drama");
@@ -2067,7 +2144,7 @@
         <div class="hero-scrim"></div>
         <div class="hero-inner">
           <div class="hero-copy">
-            <div class="hero-meta">${sourceLogoHtml(it.source)}${esc(it.source)} · IN-APP · ZERO ADS</div>
+            <div class="hero-meta">${sourceLogoHtml(it.source)}${esc(it.source)}</div>
             <h1 class="hero-title">${words}</h1>
             <div class="hero-sub">${esc(it.sub)}</div>
             <div class="hero-actions">
@@ -2237,7 +2314,7 @@
         const ext = await getJson(`/api/video-extract?url=${encodeURIComponent(embedUrl)}`);
         if (ext.type === "mp4" && ext.url) {
           shell.innerHTML = `<video controls autoplay playsinline src="${esc(ext.url)}"></video>`;
-          badgeEl.innerHTML = `Direct MP4 · Bebas Iklan · <a href="${esc(ext.url)}" download target="_blank" rel="noreferrer" style="color:#fff;text-decoration:underline;margin-left:4px;">Download</a>`;
+          badgeEl.innerHTML = `MP4 · <a href="${esc(ext.url)}" download target="_blank" rel="noreferrer" style="color:#fff;text-decoration:underline;margin-left:2px;">Download</a>`;
           badgeEl.className = "pill ok";
           bindVideo(shell.querySelector("video"));
         } else if (ext.type === "hls" && ext.url) {
@@ -2250,19 +2327,19 @@
             hls.attachMedia(video);
             state.hlsInstance = hls;
           } else { video.src = ext.url; }
-          badgeEl.textContent = "HLS · Bebas Iklan";
+          badgeEl.textContent = "HLS";
           badgeEl.className = "pill ok";
           bindVideo(video);
         } else {
           const finalUrl = ext.url || embedUrl;
           shell.innerHTML = safeIframe(finalUrl);
-          badgeEl.textContent = ext.source ? `${ext.source} · Anti-Popup` : "Embed · Anti-Popup";
-          badgeEl.className = "pill warn";
+          badgeEl.textContent = ext.source ? ext.source : "Server";
+          badgeEl.className = "pill";
         }
       } catch {
         shell.innerHTML = safeIframe(embedUrl);
-        badgeEl.textContent = "Embed · Anti-Popup";
-        badgeEl.className = "pill warn";
+        badgeEl.textContent = "Server";
+        badgeEl.className = "pill";
       }
     }
 
@@ -2597,10 +2674,25 @@
               badge.textContent = "Terkunci"; badge.className = "pill warn";
             } else if (c.mp4) {
               pShell.innerHTML = `<video controls autoplay playsinline src="${esc(c.mp4)}"></video>`;
-              badge.innerHTML = `Direct 720p MP4 · Bebas Iklan · <a href="${esc(c.mp4)}" download target="_blank" rel="noreferrer" style="color:#fff;text-decoration:underline;margin-left:4px;">Download</a>`;
+              badge.innerHTML = `720p MP4 · <a href="${esc(c.mp4)}" download target="_blank" rel="noreferrer" style="color:#fff;text-decoration:underline;margin-left:2px;">Download</a>`;
               badge.className = "pill ok";
               const v = pShell.querySelector("video");
               v.playbackRate = Number(getPrefs().speed || 1);
+              const pk = `DramaBox:${id}:${idx}`;
+              const savedSec = getPos(pk);
+              if (savedSec > 5) {
+                v.addEventListener("loadedmetadata", () => {
+                  if (savedSec < v.duration - 10) {
+                    v.currentTime = savedSec;
+                    showToast(`Melanjutkan dari ${Math.floor(savedSec / 60)}:${String(savedSec % 60).padStart(2, "0")}`);
+                  }
+                }, { once: true });
+              }
+              let lastSave = 0;
+              v.addEventListener("timeupdate", () => {
+                const now = Date.now();
+                if (now - lastSave > 5000) { lastSave = now; savePos(pk, v.currentTime); }
+              });
               v.addEventListener("ended", () => { if (getPrefs().autoplay && curIdx < chs.length - 1) playIdx(curIdx + 1); });
             } else {
               pShell.innerHTML = `<div class="empty">Stream tidak tersedia.</div>`;
@@ -2625,6 +2717,12 @@
                     <button class="btn btn-sm" id="drPrev" ${curIdx <= 0 ? "disabled" : ""}>← Prev Ep</button>
                     <button class="btn btn-sm btn-primary" id="drNext" ${curIdx >= chs.length - 1 ? "disabled" : ""}>Next Ep →</button>
                   </div>
+                  <div class="player-ctrl-group">
+                    <select class="ctrl" id="drSpeedSel" title="Kecepatan">
+                      ${[0.75, 1, 1.25, 1.5, 2].map((sp) => `<option value="${sp}" ${Number(getPrefs().speed || 1) === sp ? "selected" : ""}>${sp}×</option>`).join("")}
+                    </select>
+                    <button class="btn btn-sm ${getPrefs().autoplay ? "btn-active" : ""}" id="drAutoBtn" type="button">Auto-Next</button>
+                  </div>
                 </div>
                 <div class="detail-banner" style="margin-top:18px;margin-bottom:0;">
                   ${poster ? `<img class="detail-cover" src="${esc(proxyImg(poster))}" alt="${esc(title)}" />` : ""}
@@ -2647,6 +2745,17 @@
           };
           document.getElementById("drPrev").onclick = () => { if (curIdx > 0) playIdx(curIdx - 1); };
           document.getElementById("drNext").onclick = () => { if (curIdx < chs.length - 1) playIdx(curIdx + 1); };
+          document.getElementById("drSpeedSel").onchange = (e) => {
+            setPref("speed", Number(e.target.value));
+            const v = appEl.querySelector("video");
+            if (v) v.playbackRate = Number(e.target.value);
+          };
+          document.getElementById("drAutoBtn").onclick = (e) => {
+            const next = !getPrefs().autoplay;
+            setPref("autoplay", next);
+            e.currentTarget.classList.toggle("btn-active", next);
+            showToast(next ? "Auto-Next aktif" : "Auto-Next mati");
+          };
           appEl.querySelectorAll("[data-dridx]").forEach((b) => b.onclick = () => playIdx(Number(b.dataset.dridx)));
         };
 
@@ -2665,6 +2774,11 @@
       appEl.innerHTML = loadingHtml("Memuat film LK21...");
       try {
         const d = await getJson(`/api/film/lk21/detail/${encodeURIComponent(slug)}`);
+        if (d.is_series_redirect) {
+          showToast("Dialihkan ke Series NontonDrama");
+          go(`#/detail/nd/${encodeURIComponent(slug)}`);
+          return;
+        }
         const servers = Array.isArray(d.servers) ? d.servers : [];
         const item = { source: "LK21", kind: "film", id: slug, title: d.title || slug, img: d.poster || "", sub: "Film" };
         appEl.innerHTML = `
@@ -2958,13 +3072,26 @@
             </div>
           </div>
           <div class="reader-canvas ${prefs.readerWidth}" id="rdCanvas">
-            ${files.map((f, i) => `<img src="${esc(proxyImg(base + path + f))}" ${i < 3 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" />`).join("")}
+            ${files.map((f, i) => `<div class="rd-page" data-rsrc="${esc(proxyImg(base + path + f))}" style="width:100%;display:flex;justify-content:center;"><img src="${esc(proxyImg(base + path + f))}" ${i < 3 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" /><div style="display:none;flex-direction:column;align-items:center;gap:8px;padding:34px 16px;color:var(--muted);font-size:12px;"><span>Halaman ${i + 1} gagal dimuat</span><button class="btn btn-sm rd-retry-btn" type="button">Coba lagi</button></div></div>`).join("")}
           </div>
           <div class="panel" id="rdCommentsBox" style="margin-top:20px;"></div>`;
         loadShinigamiComments(document.getElementById("rdCommentsBox"), `manga:${mangaId}:chapter:${chapterId}`);
 
         const rdToolbar = document.getElementById("rdToolbar");
         const rdCanvas = document.getElementById("rdCanvas");
+        rdCanvas.querySelectorAll(".rd-retry-btn").forEach((btn) => {
+          btn.onclick = (ev) => {
+            ev.stopPropagation();
+            const wrap = btn.closest(".rd-page");
+            const img = wrap?.querySelector("img");
+            const box = btn.parentElement;
+            if (img && wrap?.dataset.rsrc) {
+              box.style.display = "none";
+              img.style.display = "block";
+              img.src = `${wrap.dataset.rsrc}&retry=${Date.now()}`;
+            }
+          };
+        });
         // Tap canvas to toggle floating toolbar smoothly (standard mobile manga reader UX)
         rdCanvas.addEventListener("click", (e) => {
           if (e.target.closest("button,a,select,input")) return;
