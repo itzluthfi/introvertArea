@@ -943,10 +943,30 @@
         -webkit-backdrop-filter: none;
         transform: none;
       }
-      .brand { font-size: 13.5px; }
+      .brand { font-size: 13.5px; order: 1; }
       .search-wrap { flex: 1; min-width: 0; max-width: none; margin-left: 0; order: 2; }
-      .search-input { height: 32px; font-size: 12px; padding: 0 9px; }
-      .search-wrap .btn { height: 32px; padding: 0 10px; font-size: 12px; }
+      .menu-toggle { order: 3; }
+      .search-input { height: 38px; font-size: 13px; padding: 0 11px; }
+      .search-wrap .btn { height: 38px; padding: 0 12px; font-size: 12.5px; }
+      .btn { height: 40px; padding: 0 14px; font-size: 13px; }
+      .btn-sm { height: 36px; padding: 0 11px; font-size: 12px; }
+      .chip { height: 34px; padding: 0 12px; font-size: 12px; }
+      .chip-row { padding-right: 14px; }
+      select.ctrl { height: 36px; font-size: 12px; }
+      .icon-btn { width: 36px; height: 36px; font-size: 17px; }
+      #theatreBtn, #dhTheatreBtn { display: none; }
+      .menu-toggle { width: 38px; height: 38px; position: relative; }
+      .menu-toggle.has-active::after {
+        content: "";
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        width: 7px;
+        height: 7px;
+        border-radius: 99px;
+        background: var(--ok);
+        border: 1.5px solid #0c0c10;
+      }
 
       /* Single-row native-style bottom navigation bar on mobile */
       .tabs {
@@ -970,14 +990,16 @@
       .tab-pill { display: none; }
       .tab {
         flex: 1;
+        min-width: 0;
         flex-direction: column;
-        gap: 3px;
-        padding: 5px 2px;
-        font-size: 9.5px;
+        gap: 2px;
+        padding: 6px 2px;
+        font-size: 10px;
+        line-height: 1.1;
         border-radius: 8px;
         color: var(--dim);
       }
-      .tab svg { width: 17px; height: 17px; }
+      .tab svg { width: 18px; height: 18px; }
       .tab.active { color: var(--text); background: rgba(255, 255, 255, 0.08); }
 
       main { padding: 14px 12px 92px; }
@@ -1004,6 +1026,8 @@
       body.is-reader .reader-toolbar .player-ctrl-group { flex-wrap: nowrap; gap: 6px; min-width: 0; }
       body.is-reader #rdWidth { display: none; }
       body.is-reader #rdTitleText { display: none; }
+      body.is-reader #rdChHeading { display: none; }
+      body.is-reader #rdJump { max-width: 96px; }
       body.is-reader .reader-canvas { border-radius: 0; border-left: 0; border-right: 0; }
       body.is-reader #rdCommentsBox { margin: 16px 12px 0; }
 
@@ -1011,12 +1035,12 @@
       .lbl-mobile { display: inline; }
       .menu-toggle { display: inline-flex; }
       .tab[data-tab="film"] { display: none; }
-      .tab[data-tab="movies"] { display: none; }
       .tab[data-tab="drama"] { display: none; }
       .panel { padding: 12px; border-radius: 14px; }
       .player-shell { border-radius: 10px; margin-left: -4px; margin-right: -4px; width: calc(100% + 8px); }
       .ch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
       .ch-box { padding: 10px 11px; }
+      .badge { max-width: calc(100% - 42px); }
       .badge-type .type-text { display: none; }
 
       .hero { height: 268px; border-radius: 16px; }
@@ -1111,6 +1135,7 @@
       statusFilter: "all",
       subTab: "ongoing",
       sortFilter: "latest",
+      popTab: "all",
       page: 1,
       animeGenres: [],
       cache: {},
@@ -1134,7 +1159,12 @@
 
     const proxyImg = (u) => (u ? `${API_BASE}/api/img?url=${encodeURIComponent(u)}` : "");
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
-    const stripTags = (html) => { const d = document.createElement("div"); d.innerHTML = String(html ?? ""); return (d.textContent || "").trim(); };
+    const stripTags = (html) => {
+      try {
+        const doc = new DOMParser().parseFromString(String(html ?? ""), "text/html");
+        return (doc.body?.textContent || "").trim();
+      } catch { return String(html ?? "").replace(/<[^>]*>/g, "").trim(); }
+    };
 
     async function loadShinigamiComments(containerEl, pageKey, sort = "date_desc") {
       if (!containerEl) return;
@@ -1267,6 +1297,8 @@
     function setActiveTab(tab) {
       state.tab = tab;
       document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+      const mt = document.getElementById("menuToggleBtn");
+      if (mt) mt.classList.toggle("has-active", tab === "drama" || tab === "film");
       requestAnimationFrame(moveTabPill);
     }
 
@@ -1377,7 +1409,7 @@
 
     function typeBadgeHtml(item) {
       if (item.kind === "drama") return `<span class="badge-type" title="Drama">${FLAG_ICONS.manhua}<span class="type-text">Drama</span></span>`;
-      if (item.kind === "film") return `<span class="badge-type" title="Film"><span class="type-text">Film</span></span>`;
+      if (item.kind === "film") return `<span class="badge-type" title="Film"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M7 4v16M17 4v16M2 12h20"/></svg><span class="type-text">Film</span></span>`;
       if (item.kind === "anime") return `<span class="badge-type" title="Anime">${FLAG_ICONS.manga}<span class="type-text">Anime</span></span>`;
       if (item.kind === "donghua") return `<span class="badge-type" title="Donghua">${FLAG_ICONS.manhua}<span class="type-text">Donghua</span></span>`;
       const f = item.format || "manhwa";
@@ -1475,7 +1507,9 @@
         document.getElementById("clearHistBtn").onclick = () => { writeStore(HISTORY_KEY, []); showToast("History dihapus"); renderHomeView(); };
         document.getElementById("exportBtn").onclick = () => {
           const blob = new Blob([JSON.stringify({ history: hist, bookmarks: bm }, null, 2)], { type: "application/json" });
-          const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "introvert-backup.json"; a.click();
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a"); a.href = url; a.download = "introvert-backup.json"; a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
           showToast("Backup JSON diunduh");
         };
         document.getElementById("importBtn").onclick = () => document.getElementById("importFile").click();
@@ -1627,8 +1661,12 @@
         jobs.push(getJson(`/api/film/lk21?page=${p}`).then((v) => ({ id: "lk", title: `Film Terbaru · LK21 (Hal ${p})`, items: normalizeLk21(v), hasNext: (v?.data || []).length > 0 })));
       }
       if (t === "drama") {
-        jobs.push(getJson("/api/drama/home").then((v) => ({ id: "dr_feat", title: "Unggulan · DramaBox", items: normalizeDramaBox({ data: { bigList: v?.data?.bigList || [] } }), layout: "strip" })));
-        jobs.push(getJson("/api/drama/home").then((v) => ({ id: "dr_all", title: "Rekomendasi & Trending · DramaBox", items: normalizeDramaBox(v), ranked: true })));
+        jobs.push(getJson("/api/drama/home").then((v) => ({
+          id: "dr_all",
+          title: "Rekomendasi & Trending · DramaBox",
+          items: normalizeDramaBox(v),
+          ranked: true,
+        })));
       }
 
       const settled = await Promise.allSettled(jobs);
@@ -2057,18 +2095,51 @@
               </aside>
             </div>`;
 
+          const renderEpList = () => {
+            const filtered = eps.map((e, origIdx) => ({ e, origIdx }))
+              .filter(({ e }) => !epQuery || String(e.eps || e.title || "").toLowerCase().includes(epQuery.toLowerCase()));
+            const ordered = sortDesc ? filtered : [...filtered].reverse();
+            const el = document.getElementById("epList");
+            if (!el) return;
+            el.innerHTML = ordered.map(({ e, origIdx }) => {
+              const label = e.eps ? `Ep ${e.eps}` : (e.title || `#${origIdx + 1}`);
+              const wk = `${srcName}:${id}:${e.episodeId}`;
+              const cls = origIdx === currentIdx ? "current" : (isWatched(wk) ? "watched" : "");
+              return `<button class="btn btn-sm ep-btn ${cls}" data-origidx="${origIdx}">${esc(label)}</button>`;
+            }).join("");
+            el.querySelectorAll("[data-origidx]").forEach((b) => b.onclick = () => playEp(Number(b.dataset.origidx), true));
+          };
+
           document.getElementById("backHomeBtn").onclick = () => go("#/anime");
-          document.getElementById("pgSaveBtn").onclick = () => { toggleBookmark(item); draw(); };
+          document.getElementById("pgSaveBtn").onclick = (e) => {
+            toggleBookmark(item);
+            const saved = isBookmarked(item);
+            e.currentTarget.textContent = saved ? "Tersimpan" : "Simpan";
+            e.currentTarget.classList.toggle("btn-primary", saved);
+          };
           document.getElementById("pgShareBtn").onclick = () => { navigator.clipboard?.writeText(location.href); showToast("Link disalin"); };
-          document.getElementById("theatreBtn").onclick = () => { state.theatre = !state.theatre; playEp(currentIdx, false); };
-          document.getElementById("autoPlayBtn").onclick = () => { setPref("autoplay", !getPrefs().autoplay); showToast(getPrefs().autoplay ? "Auto-Next aktif" : "Auto-Next mati"); draw(); };
+          document.getElementById("theatreBtn").onclick = (e) => {
+            state.theatre = !state.theatre;
+            appEl.querySelector(".detail-layout")?.classList.toggle("theatre", state.theatre);
+            e.currentTarget.classList.toggle("btn-active", state.theatre);
+          };
+          document.getElementById("autoPlayBtn").onclick = (e) => {
+            const next = !getPrefs().autoplay;
+            setPref("autoplay", next);
+            e.currentTarget.classList.toggle("btn-active", next);
+            showToast(next ? "Auto-Next aktif" : "Auto-Next mati");
+          };
           document.getElementById("speedSel").onchange = (e) => {
             setPref("speed", Number(e.target.value));
             const v = appEl.querySelector("video");
             if (v) v.playbackRate = Number(e.target.value);
           };
-          document.getElementById("epSortBtn").onclick = () => { sortDesc = !sortDesc; draw(); };
-          document.getElementById("epSearch").oninput = (e) => { epQuery = e.target.value; draw(); };
+          document.getElementById("epSortBtn").onclick = (e) => {
+            sortDesc = !sortDesc;
+            e.currentTarget.textContent = sortDesc ? "Terbaru" : "Terlama";
+            renderEpList();
+          };
+          document.getElementById("epSearch").oninput = (e) => { epQuery = e.target.value; renderEpList(); };
           document.getElementById("prevEpBtn").onclick = () => { if (currentIdx < eps.length - 1) playEp(currentIdx + 1, true); };
           document.getElementById("nextEpBtn").onclick = () => { if (currentIdx > 0) playEp(currentIdx - 1, true); };
           appEl.querySelectorAll("[data-origidx]").forEach((b) => b.onclick = () => playEp(Number(b.dataset.origidx), true));
@@ -2309,7 +2380,12 @@
               </aside>
             </div>`;
           document.getElementById("backDr").onclick = () => go("#/drama");
-          document.getElementById("drSaveBtn").onclick = () => { toggleBookmark(item); draw(); };
+          document.getElementById("drSaveBtn").onclick = (e) => {
+            toggleBookmark(item);
+            const saved = isBookmarked(item);
+            e.currentTarget.textContent = saved ? "Tersimpan" : "Simpan";
+            e.currentTarget.classList.toggle("btn-primary", saved);
+          };
           document.getElementById("drPrev").onclick = () => { if (curIdx > 0) playIdx(curIdx - 1); };
           document.getElementById("drNext").onclick = () => { if (curIdx < chs.length - 1) playIdx(curIdx + 1); };
           appEl.querySelectorAll("[data-dridx]").forEach((b) => b.onclick = () => playIdx(Number(b.dataset.dridx)));
@@ -2347,7 +2423,12 @@
             </div>
           </div>`;
         document.getElementById("backLk").onclick = () => go("#/movies");
-        document.getElementById("lkSaveBtn").onclick = () => { toggleBookmark(item); renderLk21Page(slug); };
+        document.getElementById("lkSaveBtn").onclick = (e) => {
+          toggleBookmark(item);
+          const saved = isBookmarked(item);
+          e.currentTarget.textContent = saved ? "Tersimpan" : "Simpan";
+          e.currentTarget.classList.toggle("btn-primary", saved);
+        };
         const pShell = document.getElementById("pShell");
         const badge = document.getElementById("streamBadge");
         if (servers[0]?.url) mountStream(pShell, badge, servers[0].url, `LK21:${slug}`);
@@ -2429,10 +2510,38 @@
             <div class="panel" id="commentsBox" style="margin-top:18px;"></div>`;
           loadShinigamiComments(document.getElementById("commentsBox"), `manga:${id}`);
           document.getElementById("backKm").onclick = () => go("#/manhwa");
-          document.getElementById("kmSaveBtn").onclick = () => { toggleBookmark(item); draw(); };
+          const renderChGrid = () => {
+            const f = chs.filter((c) => !chQuery || String(c.chapter_number).includes(chQuery));
+            const o = sortDesc ? f : [...f].reverse();
+            const g = appEl.querySelector(".ch-grid");
+            if (!g) return;
+            g.innerHTML = o.map((c) => {
+              const wk = `Shinigami:${id}:${c.chapter_id}`;
+              const seen = isWatched(wk);
+              const dt = c.release_date ? String(c.release_date).slice(0, 10) : "";
+              return `<button class="ch-box ${seen ? "watched" : ""}" data-chid="${esc(c.chapter_id)}">
+                <div class="ch-box-top">
+                  <span class="ch-box-title">Chapter ${esc(c.chapter_number)}</span>
+                  ${seen ? `<span class="pill ok" style="padding:1px 6px;font-size:10px;">Dibaca</span>` : ""}
+                </div>
+                <span class="ch-box-sub">${dt ? esc(dt) : "Baca langsung"}</span>
+              </button>`;
+            }).join("");
+            g.querySelectorAll("[data-chid]").forEach((b) => b.onclick = () => go(`#/read/${encodeURIComponent(id)}/${encodeURIComponent(b.dataset.chid)}`));
+          };
+          document.getElementById("kmSaveBtn").onclick = (e) => {
+            toggleBookmark(item);
+            const saved = isBookmarked(item);
+            e.currentTarget.textContent = saved ? "Tersimpan" : "Simpan";
+            e.currentTarget.classList.toggle("btn-primary", saved);
+          };
           document.getElementById("kmShareBtn").onclick = () => { navigator.clipboard?.writeText(location.href); showToast("Link disalin"); };
-          document.getElementById("chSortBtn").onclick = () => { sortDesc = !sortDesc; draw(); };
-          document.getElementById("chSearch").oninput = (e) => { chQuery = e.target.value; draw(); };
+          document.getElementById("chSortBtn").onclick = (e) => {
+            sortDesc = !sortDesc;
+            e.currentTarget.textContent = sortDesc ? "Terbaru" : "Terlama";
+            renderChGrid();
+          };
+          document.getElementById("chSearch").oninput = (e) => { chQuery = e.target.value; renderChGrid(); };
           const rl = document.getElementById("readLatestBtn");
           if (rl) rl.onclick = () => go(`#/read/${encodeURIComponent(id)}/${encodeURIComponent(latest.chapter_id)}`);
           const rf = document.getElementById("readFirstBtn");
@@ -2474,7 +2583,7 @@
           <div class="reader-toolbar">
             <div class="player-ctrl-group">
               <button class="btn btn-sm" id="rdBack">← Detail</button>
-              <strong style="font-size:13px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><span id="rdTitleText">${esc(d.title || "Komik")} · </span>Ch ${esc(cur.chapter_number)}</strong>
+              <strong id="rdChHeading" style="font-size:13px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"><span id="rdTitleText">${esc(d.title || "Komik")} · </span>Ch ${esc(cur.chapter_number)}</strong>
             </div>
             <div class="player-ctrl-group">
               <select class="ctrl" id="rdJump" title="Pilih Chapter" style="max-width:110px;">

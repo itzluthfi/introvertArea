@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Introvert — Windows &amp; Android</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Crect x='1.5' y='1.5' width='21' height='21' rx='6.5' fill='%2308080a' stroke='rgba(255,255,255,0.28)' stroke-width='1.5'/%3E%3Cpath d='M14.8 7.1A5.6 5.6 0 1 0 17 15.2a4.6 4.6 0 1 1-2.2-8.1Z' fill='%23fafafa'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+  <style>
+    :root {
+      --bg: #08080a;
+      --surface: rgba(255, 255, 255, 0.032);
+      --surface-2: rgba(255, 255, 255, 0.06);
+      --border: rgba(255, 255, 255, 0.085);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --text: #fafafa;
+      --muted: #a1a1aa;
+      --dim: #71717a;
+      --ok: #22c55e;
+      --font: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --serif: "Instrument Serif", Georgia, serif;
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+      --max: 1180px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { background: var(--bg); }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* Architectural grid backdrop */
+    .grid-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      pointer-events: none;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+        radial-gradient(58rem 32rem at 50% -10%, rgba(255, 255, 255, 0.09), transparent 62%);
+      background-size: 48px 48px, 48px 48px, auto;
+      -webkit-mask-image: radial-gradient(ellipse 92% 72% at 50% 14%, #000 32%, transparent 100%);
+      mask-image: radial-gradient(ellipse 92% 72% at 50% 14%, #000 32%, transparent 100%);
+    }
+
+    /* Top scroll progress */
+    #scrollBar {
+      position: fixed;
+      top: 0; left: 0;
+      height: 2px;
+      width: 0%;
+      background: var(--text);
+      z-index: 120;
+      pointer-events: none;
+    }
+
+    /* Eclipse Loop Overlay */
+    #loopOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: #050507;
+      display: grid;
+      place-items: center;
+      pointer-events: none;
+      clip-path: circle(0% at 50% 50%);
+      will-change: clip-path;
+    }
+    .loop-emblem {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      opacity: 0;
+    }
+    .loop-emblem svg { width: 44px; height: 44px; }
+    .loop-emblem span {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    /* Floating Navigation */
+    header {
+      position: fixed;
+      top: 14px; left: 0; right: 0;
+      z-index: 90;
+      padding: 0 16px;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .nav {
+      pointer-events: auto;
+      width: min(100%, 860px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 7px 8px 7px 14px;
+      border-radius: 99px;
+      background: rgba(12, 12, 16, 0.78);
+      backdrop-filter: blur(20px) saturate(140%);
+      -webkit-backdrop-filter: blur(20px) saturate(140%);
+      border: 1px solid var(--border);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 14.5px;
+      letter-spacing: -0.03em;
+      white-space: nowrap;
+    }
+    .brand svg { width: 21px; height: 21px; display: block; }
+    .nav-links { display: flex; align-items: center; gap: 4px; }
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 7px 11px;
+      border-radius: 99px;
+      transition: color 0.16s ease, background 0.16s ease;
+    }
+    .nav-links a:hover { color: var(--text); background: rgba(255, 255, 255, 0.06); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 42px;
+      padding: 0 18px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .btn:hover { background: var(--surface-2); border-color: var(--border-strong); transform: translateY(-1px); }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--text); color: #09090b; border-color: transparent; }
+    .btn-primary:hover { background: #e4e4e7; border-color: transparent; }
+    .btn-sm { height: 34px; padding: 0 14px; font-size: 12.5px; }
+    .btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+
+    .wrap { width: min(100%, var(--max)); margin: 0 auto; padding: 0 20px; }
+    section { position: relative; }
+
+    /* Hero */
+    .hero {
+      padding: 128px 0 88px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      margin-bottom: 24px;
+    }
+    .dot-ok {
+      width: 6px; height: 6px;
+      border-radius: 99px;
+      background: var(--ok);
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.7);
+    }
+    .hero h1 {
+      font-size: clamp(42px, 7.6vw, 86px);
+      font-weight: 800;
+      letter-spacing: -0.045em;
+      line-height: 0.96;
+      max-width: 14ch;
+      margin-bottom: 26px;
+    }
+    .hero h1 em {
+      font-family: var(--serif);
+      font-style: italic;
+      font-weight: 400;
+      letter-spacing: -0.01em;
+      font-size: 1.08em;
+      color: #d4d4d8;
+    }
+    .hero-cta {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 34px;
+    }
+    .spec-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 24px;
+      padding: 12px 22px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.02);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 54px;
+    }
+    .spec-strip strong { color: var(--text); font-weight: 500; }
+
+    /* 3D Perspective Stage */
+    .stage {
+      position: relative;
+      width: min(100%, 1040px);
+      perspective: 1600px;
+      margin: 0 auto;
+    }
+    .stage-desktop {
+      position: relative;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      background: #0c0c10;
+      box-shadow: 0 42px 110px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.04);
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+    .window-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: #101014;
+    }
+    .window-bar i { width: 9px; height: 9px; border-radius: 99px; background: rgba(255, 255, 255, 0.14); display: block; }
+    .window-bar span {
+      margin-left: 10px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--dim);
+    }
+    .stage-desktop img { display: block; width: 100%; height: auto; }
+    .stage-phone {
+      position: absolute;
+      right: -20px;
+      bottom: -34px;
+      width: clamp(160px, 21vw, 232px);
+      padding: 7px;
+      border-radius: 30px;
+      background: #0c0c10;
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 34px 80px rgba(0, 0, 0, 0.85);
+      will-change: transform;
+    }
+    .stage-phone img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 23px;
+    }
+
+    /* Section Head */
+    .sec { padding: 92px 0; }
+    .sec-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 28px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sec-kicker {
+      font-family: var(--mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--dim);
+      margin-bottom: 8px;
+    }
+    .sec-head h2 {
+      font-size: clamp(28px, 4.2vw, 46px);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.02;
+    }
+    .sec-head h2 em {
+      font-family: var(--serif);
+      font-style: italic;
+      font-weight: 400;
+      color: #d4d4d8;
+    }
+
+    /* Video Frame */
+    .video-shell {
+      position: relative;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      background: #050507;
+      box-shadow: 0 32px 90px rgba(0, 0, 0, 0.7);
+      aspect-ratio: 16 / 9;
+    }
+    .video-shell video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .video-controls {
+      position: absolute;
+      right: 16px;
+      bottom: 16px;
+      display: flex;
+      gap: 8px;
+      z-index: 4;
+    }
+    .v-btn {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 99px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(10, 10, 14, 0.78);
+      backdrop-filter: blur(12px);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .v-btn:hover { background: rgba(255, 255, 255, 0.16); }
+
+    /* Bento Gallery */
+    .bento {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .tile {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #0d0d11;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.2s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .tile:hover { border-color: var(--border-strong); transform: translateY(-3px); }
+    .tile img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
+    .tile-cap {
+      position: absolute;
+      inset: auto 12px 12px 12px;
+      display: inline-flex;
+      width: fit-content;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 99px;
+      background: rgba(8, 8, 10, 0.82);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--text);
+    }
+    .span-7 { grid-column: span 7; aspect-ratio: 16 / 10; }
+    .span-5 { grid-column: span 5; aspect-ratio: 16 / 10; }
+    .span-4 { grid-column: span 4; aspect-ratio: 16 / 10; }
+    .span-phone { grid-column: span 4; aspect-ratio: 9 / 14; max-height: 440px; }
+
+    /* Download Hub */
+    .dl-panel {
+      border-radius: 22px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 28px;
+    }
+    .dl-tabs {
+      display: inline-flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: rgba(0, 0, 0, 0.45);
+      margin-bottom: 24px;
+    }
+    .dl-tab {
+      height: 36px;
+      padding: 0 18px;
+      border-radius: 99px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+    .dl-tab.active { background: var(--text); color: #09090b; }
+    .dl-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 12px;
+    }
+    .dl-card {
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: rgba(12, 12, 16, 0.72);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .dl-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--dim);
+    }
+    .dl-card h3 { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
+    .dl-note {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--dim);
+      margin-top: 18px;
+    }
+    .code-box {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      padding: 16px 18px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: #060608;
+      color: #e4e4e7;
+      overflow-x: auto;
+      line-height: 1.75;
+    }
+
+    /* Infinite Loop Sentinel */
+    .loop-gate {
+      padding: 110px 0 130px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 20px;
+      border-top: 1px solid var(--border);
+    }
+    .eclipse-ring {
+      position: relative;
+      width: 116px;
+      height: 116px;
+      display: grid;
+      place-items: center;
+    }
+    .eclipse-ring svg.ring-svg { width: 116px; height: 116px; transform: rotate(-90deg); }
+    .eclipse-ring circle.track { fill: none; stroke: rgba(255, 255, 255, 0.08); stroke-width: 2.5; }
+    .eclipse-ring circle.fill {
+      fill: none;
+      stroke: #fafafa;
+      stroke-width: 2.5;
+      stroke-dasharray: 326.73;
+      stroke-dashoffset: 326.73;
+      stroke-linecap: round;
+    }
+    .ring-center {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .ring-center strong { font-size: 18px; color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .loop-gate h2 {
+      font-family: var(--serif);
+      font-style: italic;
+      font-size: clamp(28px, 4vw, 44px);
+      font-weight: 400;
+      letter-spacing: -0.01em;
+    }
+    .loop-controls { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 24px 0 42px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--dim);
+    }
+    .foot-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    footer a { color: var(--muted); text-decoration: none; }
+    footer a:hover { color: var(--text); }
+
+    @media (max-width: 860px) {
+      .nav-links { display: none; }
+      .stage-phone { position: static; width: 58%; max-width: 220px; margin: -42px auto 0; }
+      .span-7, .span-5, .span-4, .span-phone { grid-column: span 12; aspect-ratio: 16 / 10; max-height: none; }
+      .span-phone { aspect-ratio: 9 / 15; max-width: 300px; width: 100%; margin: 0 auto; }
+      .hero { padding: 104px 0 56px; }
+      .sec { padding: 64px 0; }
+      .dl-panel { padding: 18px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="grid-bg"></div>
+  <div id="scrollBar"></div>
+  <div id="loopOverlay" aria-hidden="true">
+    <div class="loop-emblem" id="loopEmblem">
+      <svg viewBox="0 0 24 24" fill="none">
+        <rect x="1.5" y="1.5" width="21" height="21" rx="6.5" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.3)" stroke-width="1.3"/>
+        <path d="M14.8 7.1A5.6 5.6 0 1 0 17 15.2a4.6 4.6 0 1 1-2.2-8.1Z" fill="#fafafa"/>
+      </svg>
+      <span>Loop 01 → 00</span>
+    </div>
+  </div>
+
+  <header>
+    <nav class="nav">
+      <a class="brand" href="#top">
+        <svg viewBox="0 0 24 24" fill="none">
+          <rect x="1.5" y="1.5" width="21" height="21" rx="6.5" fill="rgba(255,255,255,0.06)" stroke="rgba(255,255,255,0.24)" stroke-width="1.3"/>
+          <path d="M14.8 7.1A5.6 5.6 0 1 0 17 15.2a4.6 4.6 0 1 1-2.2-8.1Z" fill="#fafafa"/>
+        </svg>
+        Introvert
+      </a>
+      <div class="nav-links">
+        <a href="#video">Video</a>
+        <a href="#gallery">Cuplikan</a>
+        <a href="#download">Unduh</a>
+        <a href="https://github.com/itzluthfi/introvertArea" target="_blank" rel="noreferrer">GitHub</a>
+      </div>
+      <a class="btn btn-primary btn-sm" href="#download">Unduh</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero wrap">
+      <div class="eyebrow"><span class="dot-ok"></span>v1.1.0 · Windows &amp; Android</div>
+      <h1 class="reveal-hero">Satu layar. Semua <em>media.</em></h1>
+      <div class="hero-cta reveal-hero">
+        <a class="btn btn-primary" href="https://github.com/itzluthfi/introvertArea/releases/latest/download/Introvert_1.1.0_x64-setup.exe">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5 10.6 4.4v7.1H3V5.5Zm8.6-1.3L21 2.8v8.7h-9.4V4.2ZM3 12.5h7.6v7.1L3 18.5v-6Zm8.6 0H21v8.7l-9.4-1.4v-7.3Z"/></svg>
+          Windows Setup
+        </a>
+        <a class="btn" href="https://github.com/itzluthfi/introvertArea/releases/latest/download/introvert-android-v1.1.0.apk">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.6 9.5a.8.8 0 1 0 0-1.6.8.8 0 0 0 0 1.6Zm-11.2 0a.8.8 0 1 0 0-1.6.8.8 0 0 0 0 1.6Zm11.7-3.6 1.5-2.6a.4.4 0 1 0-.7-.4l-1.5 2.7a9.4 9.4 0 0 0-10.8 0L5.1 2.9a.4.4 0 0 0-.7.4l1.5 2.6A8.6 8.6 0 0 0 3 12.5h18a8.6 8.6 0 0 0-2.9-6.6ZM3 13.5v4.8A2.7 2.7 0 0 0 5.7 21h12.6a2.7 2.7 0 0 0 2.7-2.7v-4.8H3Z"/></svg>
+          Android APK
+        </a>
+      </div>
+      <div class="spec-strip reveal-hero">
+        <span><strong>6</strong> sumber</span>
+        <span><strong>0</strong> iklan</span>
+        <span><strong>3.4 MB</strong> Windows</span>
+        <span><strong>19.7 MB</strong> APK</span>
+      </div>
+
+      <div class="stage">
+        <div class="stage-desktop" id="heroDesktop">
+          <div class="window-bar"><i></i><i></i><i></i><span>Introvert · Desktop</span></div>
+          <img src="screenshots/01-home.png" alt="Introvert Desktop Home" fetchpriority="high" />
+        </div>
+        <div class="stage-phone" id="heroPhone">
+          <img src="screenshots/mobile-v2-home.png" alt="Introvert Mobile Home" fetchpriority="high" />
+        </div>
+      </div>
+    </section>
+
+    <section class="sec wrap" id="video">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">01 / Motion</div>
+          <h2>Pratinjau <em>1080p</em></h2>
+        </div>
+        <span class="sec-kicker" style="margin:0;">50.9s · H.264</span>
+      </div>
+      <div class="video-shell reveal-up">
+        <video id="showcaseVideo" src="media/showcase.mp4" autoplay loop muted playsinline preload="metadata" poster="screenshots/01-home.png"></video>
+        <div class="video-controls">
+          <button class="v-btn" id="vidMute" type="button">Suara: Mati</button>
+          <button class="v-btn" id="vidPlay" type="button">Jeda</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec wrap" id="gallery">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">02 / Antarmuka</div>
+          <h2>Desktop &amp; <em>Mobile</em></h2>
+        </div>
+        <span class="sec-kicker" style="margin:0;">Anime · Donghua · Komik · Film · Drama</span>
+      </div>
+      <div class="bento">
+        <figure class="tile span-7 reveal-up"><img src="screenshots/03-komik.png" alt="Komik Shinigami" loading="lazy" /><figcaption class="tile-cap">Komik · Shinigami</figcaption></figure>
+        <figure class="tile span-5 reveal-up"><img src="screenshots/02-anime.png" alt="Anime Otakudesu & Samehadaku" loading="lazy" /><figcaption class="tile-cap">Anime · Otakudesu / Samehadaku</figcaption></figure>
+        <figure class="tile span-4 reveal-up"><img src="screenshots/04-film-lk21.png" alt="Film LK21" loading="lazy" /><figcaption class="tile-cap">Film · LK21</figcaption></figure>
+        <figure class="tile span-4 reveal-up"><img src="screenshots/06-komik-detail.png" alt="Detail Komik" loading="lazy" /><figcaption class="tile-cap">Detail &amp; Chapter Grid</figcaption></figure>
+        <figure class="tile span-4 reveal-up"><img src="screenshots/07-anime-detail.png" alt="Player Video Anime" loading="lazy" /><figcaption class="tile-cap">Player In-App</figcaption></figure>
+        <figure class="tile span-phone reveal-up"><img src="screenshots/mobile-home.png" alt="Mobile Home" loading="lazy" /><figcaption class="tile-cap">Mobile · Home</figcaption></figure>
+        <figure class="tile span-phone reveal-up"><img src="screenshots/mobile-detail.png" alt="Mobile Detail" loading="lazy" /><figcaption class="tile-cap">Mobile · Detail</figcaption></figure>
+        <figure class="tile span-phone reveal-up"><img src="screenshots/mobile-v2-home.png" alt="Mobile 360px Bottom Nav" loading="lazy" /><figcaption class="tile-cap">Mobile · Bottom Nav</figcaption></figure>
+      </div>
+    </section>
+
+    <section class="sec wrap" id="download">
+      <div class="sec-head">
+        <div>
+          <div class="sec-kicker">03 / Distribusi</div>
+          <h2>Unduh <em>v1.1.0</em></h2>
+        </div>
+        <span class="sec-kicker" style="margin:0;">Direct IP · Local History</span>
+      </div>
+      <div class="dl-panel reveal-up">
+        <div class="dl-tabs" role="tablist">
+          <button class="dl-tab active" data-dl="windows" type="button">Windows</button>
+          <button class="dl-tab" data-dl="android" type="button">Android</button>
+          <button class="dl-tab" data-dl="selfhost" type="button">Self-Host</button>
+        </div>
+        <div id="dlBody"></div>
+        <div class="dl-note">Catatan: kategori DramaBox membutuhkan bridge Node.js lokal di port 3095.</div>
+      </div>
+    </section>
+
+    <section class="loop-gate wrap" id="loopGate">
+      <div class="eclipse-ring">
+        <svg class="ring-svg" viewBox="0 0 116 116">
+          <circle class="track" cx="58" cy="58" r="52"></circle>
+          <circle class="fill" id="ringFill" cx="58" cy="58" r="52"></circle>
+        </svg>
+        <div class="ring-center">
+          <strong id="ringPct">0%</strong>
+          <span>loop</span>
+        </div>
+      </div>
+      <h2>Kembali ke awal</h2>
+      <div class="loop-controls">
+        <button class="btn btn-sm" id="loopToggle" type="button">Auto-loop: Aktif</button>
+        <button class="btn btn-sm btn-primary" id="loopNow" type="button">Putar ulang sekarang</button>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap foot-row">
+      <span>Introvert · v1.1.0</span>
+      <div style="display:flex;gap:18px;">
+        <a href="https://github.com/itzluthfi/introvertArea" target="_blank" rel="noreferrer">Repository</a>
+        <a href="https://github.com/itzluthfi/introvertArea/releases" target="_blank" rel="noreferrer">Releases</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const REL = "https://github.com/itzluthfi/introvertArea/releases/latest/download";
+    const DL_DATA = {
+      windows: `
+        <div class="dl-grid">
+          <div class="dl-card">
+            <div class="dl-meta"><span>NSIS Installer</span><span>x64 · 3.4 MB</span></div>
+            <h3>Setup.exe</h3>
+            <a class="btn btn-primary btn-sm" href="${REL}/Introvert_1.1.0_x64-setup.exe">Unduh .exe</a>
+          </div>
+          <div class="dl-card">
+            <div class="dl-meta"><span>Windows Installer</span><span>x64 · 4.9 MB</span></div>
+            <h3>MSI Package</h3>
+            <a class="btn btn-sm" href="${REL}/Introvert_1.1.0_x64_en-US.msi">Unduh .msi</a>
+          </div>
+          <div class="dl-card">
+            <div class="dl-meta"><span>Portable GUI</span><span>x64 · 13.7 MB</span></div>
+            <h3>Tanpa Install</h3>
+            <a class="btn btn-sm" href="${REL}/introvert-desktop-gui.exe">Unduh Portable</a>
+          </div>
+        </div>`,
+      android: `
+        <div class="dl-grid">
+          <div class="dl-card">
+            <div class="dl-meta"><span>Universal APK</span><span>v1.1.0 · 19.7 MB</span></div>
+            <h3>Introvert Android</h3>
+            <a class="btn btn-primary btn-sm" href="${REL}/introvert-android-v1.1.0.apk">Unduh .apk</a>
+          </div>
+          <div class="dl-card">
+            <div class="dl-meta"><span>Arsitektur</span><span>In-App WebView</span></div>
+            <h3>UI 1:1 Web &amp; Desktop</h3>
+            <a class="btn btn-sm" href="#gallery">Lihat Cuplikan</a>
+          </div>
+        </div>`,
+      selfhost: `
+        <pre class="code-box">git clone https://github.com/itzluthfi/introvertArea.git
+cd introvertArea
+cargo build --release
+./target/release/manhwaxanime-hub</pre>`
+    };
+
+    const dlBody = document.getElementById("dlBody");
+    dlBody.innerHTML = DL_DATA.windows;
+    document.querySelectorAll(".dl-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".dl-tab").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        dlBody.innerHTML = DL_DATA[btn.dataset.dl];
+      });
+    });
+
+    // Video controls
+    const vid = document.getElementById("showcaseVideo");
+    const vidMute = document.getElementById("vidMute");
+    const vidPlay = document.getElementById("vidPlay");
+    vidMute.onclick = () => { vid.muted = !vid.muted; vidMute.textContent = vid.muted ? "Suara: Mati" : "Suara: Aktif"; };
+    vidPlay.onclick = () => {
+      if (vid.paused) { vid.play(); vidPlay.textContent = "Jeda"; }
+      else { vid.pause(); vidPlay.textContent = "Putar"; }
+    };
+
+    // Concept Eclipse Loop Scroll
+    let autoLoop = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let looping = false;
+    const loopToggle = document.getElementById("loopToggle");
+    const loopOverlay = document.getElementById("loopOverlay");
+    const loopEmblem = document.getElementById("loopEmblem");
+    const ringFill = document.getElementById("ringFill");
+    const ringPct = document.getElementById("ringPct");
+    const scrollBar = document.getElementById("scrollBar");
+    const CIRC = 2 * Math.PI * 52;
+
+    loopToggle.textContent = autoLoop ? "Auto-loop: Aktif" : "Auto-loop: Mati";
+    loopToggle.onclick = () => {
+      autoLoop = !autoLoop;
+      loopToggle.textContent = autoLoop ? "Auto-loop: Aktif" : "Auto-loop: Mati";
+    };
+
+    function triggerPortalLoop() {
+      if (looping || !window.gsap) {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+      looping = true;
+      const tl = gsap.timeline({
+        onComplete: () => {
+          looping = false;
+          gsap.set(loopOverlay, { clipPath: "circle(0% at 50% 50%)" });
+          gsap.set(loopEmblem, { opacity: 0, scale: 0.92 });
+        }
+      });
+      tl.to(loopOverlay, { clipPath: "circle(150% at 50% 50%)", duration: 0.62, ease: "power3.inOut" })
+        .to(loopEmblem, { opacity: 1, scale: 1, duration: 0.28, ease: "power2.out" }, "-=0.32")
+        .add(() => window.scrollTo(0, 0))
+        .to(loopEmblem, { opacity: 0, scale: 1.06, duration: 0.22, ease: "power2.in" }, "+=0.14")
+        .to(loopOverlay, { clipPath: "circle(0% at 50% 50%)", duration: 0.68, ease: "power3.inOut" }, "-=0.06")
+        .fromTo(".reveal-hero", { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.55, stagger: 0.06, ease: "power3.out", clearProps: "transform" }, "-=0.35");
+    }
+    document.getElementById("loopNow").onclick = triggerPortalLoop;
+
+    window.addEventListener("load", () => {
+      if (!window.gsap || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      gsap.registerPlugin(ScrollTrigger);
+
+      // Initial hero entrance
+      gsap.from(".reveal-hero", { y: 26, opacity: 0, duration: 0.72, stagger: 0.08, ease: "power3.out", clearProps: "transform" });
+      gsap.from("#heroDesktop", { y: 40, rotateX: 12, scale: 0.95, opacity: 0, duration: 0.95, ease: "power3.out" });
+      gsap.from("#heroPhone", { y: 70, x: 24, opacity: 0, duration: 1.0, delay: 0.14, ease: "power3.out" });
+
+      // Scrubbed 3D depth on hero stage
+      gsap.to("#heroDesktop", {
+        rotateX: -4,
+        y: -24,
+        scale: 1.02,
+        ease: "none",
+        scrollTrigger: { trigger: ".stage", start: "top 80%", end: "bottom top", scrub: 0.8 }
+      });
+      gsap.to("#heroPhone", {
+        y: -64,
+        rotate: -2,
+        ease: "none",
+        scrollTrigger: { trigger: ".stage", start: "top 85%", end: "bottom top", scrub: 1 }
+      });
+
+      // Staggered section & tile reveals
+      gsap.utils.toArray(".reveal-up").forEach((el) => {
+        gsap.from(el, {
+          y: 28,
+          opacity: 0,
+          duration: 0.65,
+          ease: "power3.out",
+          clearProps: "transform",
+          scrollTrigger: { trigger: el, start: "top 88%", once: true }
+        });
+      });
+
+      // Global scroll progress bar
+      ScrollTrigger.create({
+        start: 0,
+        end: "max",
+        onUpdate: (self) => { scrollBar.style.width = `${(self.progress * 100).toFixed(2)}%`; }
+      });
+
+      // Eclipse Loop Ring charge & auto-warp at bottom
+      ScrollTrigger.create({
+        trigger: "#loopGate",
+        start: "top 88%",
+        end: "bottom bottom",
+        onUpdate: (self) => {
+          const p = Math.min(1, Math.max(0, self.progress));
+          ringFill.style.strokeDashoffset = String(CIRC * (1 - p));
+          ringPct.textContent = `${Math.round(p * 100)}%`;
+          if (autoLoop && p >= 0.995 && !looping) triggerPortalLoop();
+        }
+      });
+    });
+  </script>
+</body>
+</html>
