@@ -5,8 +5,8 @@
   <p>
     <a href="https://itzluthfi.github.io/introvertArea/"><strong>Landing Page</strong></a> ·
     <a href="https://github.com/itzluthfi/introvertArea/releases/latest"><strong>Releases</strong></a> ·
-    <a href="https://github.com/itzluthfi/introvertArea/releases/latest/download/Introvert_2.0.0_x64-setup.exe">Windows Setup</a> ·
-    <a href="https://github.com/itzluthfi/introvertArea/releases/latest/download/introvert-android-v2.0.0.apk">Android APK</a>
+    <a href="https://github.com/itzluthfi/introvertArea/releases/latest/download/Introvert_2.1.0_x64-setup.exe">Windows Setup</a> ·
+    <a href="https://github.com/itzluthfi/introvertArea/releases/latest/download/introvert-android-v2.1.0.apk">Android APK</a>
   </p>
   <p>
     <img src="https://img.shields.io/badge/Anime-Otakudesu%20%C2%B7%20Samehadaku-18181b?style=flat-square&labelColor=09090b&color=27272a" alt="Anime" />
@@ -61,9 +61,9 @@
 | :---: | :---: |
 | ![Drama](docs/screenshots/05-drama-dramabox.webp) | ![Detail Komik](docs/screenshots/06-komik-detail.webp) |
 
-| Komentar Asli LK21 |
-| :---: |
-| ![Komentar LK21](docs/screenshots/07-lk21-comments.webp) |
+| Komentar Asli LK21 | Novel &amp; Reader (NovelRingan) |
+| :---: | :---: |
+| ![Komentar LK21](docs/screenshots/07-lk21-comments.webp) | ![Novel Reader](docs/screenshots/11-novel-reader.webp) |
 
 ### Mobile (Android APK)
 
