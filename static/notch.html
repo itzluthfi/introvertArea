@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Introvert Notch</title>
+  <style>
+    :root {
+      --bg: rgba(11, 11, 16, 0.92);
+      --border: rgba(255, 255, 255, 0.16);
+      --text: #fafafa;
+      --muted: #a1a1aa;
+      --accent: #fafafa;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    html, body {
+      width: 100%; height: 100%;
+      background: transparent;
+      overflow: hidden;
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+    }
+    .shell {
+      width: 100%; height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+    }
+    .pill {
+      width: 100%; height: 100%;
+      border-radius: 22px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(18px) saturate(140%);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transition: border-color 0.18s ease;
+    }
+    .pill:hover { border-color: rgba(255, 255, 255, 0.28); }
+    .collapsed-view {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+    .dot-badge {
+      width: 7px; height: 7px;
+      border-radius: 99px;
+      background: #22c55e;
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.85);
+      display: none;
+    }
+    .dot-badge.show { display: block; }
+    .expanded-view {
+      display: none;
+      width: 100%; height: 100%;
+      padding: 12px 14px;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    body.expanded .collapsed-view { display: none; }
+    body.expanded .expanded-view { display: flex; }
+
+    .top-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .meta {
+      flex: 1; min-width: 0;
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .meta-kicker {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .meta-title {
+      font-size: 13px; font-weight: 700;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      cursor: pointer;
+    }
+    .meta-title:hover { text-decoration: underline; }
+    .weather-tag {
+      font-size: 10.5px; color: #d4d4d8;
+      padding: 2px 7px; border-radius: 99px;
+      background: rgba(255,255,255,0.08);
+      white-space: nowrap;
+    }
+    .quick-row {
+      display: flex;
+      gap: 5px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .quick-row::-webkit-scrollbar { display: none; }
+    .q-btn {
+      flex-shrink: 0;
+      height: 25px;
+      padding: 0 8.5px;
+      border-radius: 99px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: #e4e4e7;
+      font: inherit; font-size: 10.5px; font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+    .q-btn:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
+    .q-btn:active { transform: scale(0.95); }
+    .q-btn.primary { background: #fafafa; color: #09090b; border-color: transparent; }
+    .q-btn.primary:hover { background: #e4e4e7; }
+    .cat-fallback {
+      width: 30px; height: 30px;
+      border-radius: 9px;
+      background: #0c0c10;
+      border: 1px solid rgba(255,255,255,0.24);
+      display: grid; place-items: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell" id="shell">
+    <div class="pill" id="pill">
+      <div class="collapsed-view" id="collapsedView" title="Introvert Area">
+        <canvas id="catMini"></canvas>
+        <div class="cat-fallback" id="catMiniStatic" style="display:none;">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+            <path d="M5.8 13V6.8l4.1 2.8a6.7 6.7 0 0 1 4.2 0l4.1-2.8V13c0 3.3-2.7 5.8-6.2 5.8S5.8 16.3 5.8 13Z" fill="#fafafa"/>
+            <ellipse cx="9.6" cy="13.2" rx="1" ry="1.45" fill="#0c0c10"/>
+            <ellipse cx="14.4" cy="13.2" rx="1" ry="1.45" fill="#0c0c10"/>
+          </svg>
+        </div>
+        <span class="dot-badge" id="alertDot"></span>
+      </div>
+
+      <div class="expanded-view" id="expandedView">
+        <div class="top-row">
+          <canvas id="catBig" style="flex-shrink:0;cursor:pointer;"></canvas>
+          <div class="meta">
+            <div class="meta-kicker">
+              <span id="kickerTxt">Introvert Area</span>
+              <span class="weather-tag" id="weatherTag" style="display:none;"></span>
+            </div>
+            <div class="meta-title" id="resumeTitle">Buka Introvert Area</div>
+          </div>
+          <button class="q-btn primary" id="openFullBtn" type="button">Buka</button>
+        </div>
+        <div class="quick-row">
+          <button class="q-btn" data-route="#/anime">Anime</button>
+          <button class="q-btn" data-route="#/manhwa">Komik</button>
+          <button class="q-btn" data-route="#/novel">Novel</button>
+          <button class="q-btn" data-route="#/movies">Film</button>
+          <button class="q-btn" data-route="#/series">Series</button>
+          <button class="q-btn" data-route="#/drama">Drama</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/cat-pet.js"></script>
+  <script>
+    const postAction = (payload) => fetch("/api/desktop/action", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    }).catch(() => {});
+
+    let isExpanded = false;
+    let collapseTimer = null;
+    let resumeRoute = "#/all";
+
+    const readPrefs = () => {
+      try { return JSON.parse(localStorage.getItem("introvert_prefs_v2") || "{}"); } catch { return {}; }
+    };
+    const readHistory = () => {
+      try { return JSON.parse(localStorage.getItem("mxa_history_v1") || "[]"); } catch { return []; }
+    };
+    const readUpdates = () => {
+      try { return JSON.parse(localStorage.getItem("introvert_updates_v1") || "[]"); } catch { return []; }
+    };
+
+    const prefs0 = readPrefs();
+    const catMini = new IntrovertCat(document.getElementById("catMini"), { size: 38, variant: prefs0.petVariant || "obsidian", soundBubble: false });
+    const catBig = new IntrovertCat(document.getElementById("catBig"), { size: 58, variant: prefs0.petVariant || "obsidian", soundBubble: true });
+    catBig.draw();
+
+    function routeForItem(it) {
+      if (!it || !it.id) return "#/all";
+      const s = it.source || "";
+      if (s === "Otakudesu") return `#/detail/otakudesu/${encodeURIComponent(it.id)}`;
+      if (s === "Samehadaku") return `#/detail/samehadaku/${encodeURIComponent(it.id)}`;
+      if (s === "Donghua") return `#/detail/donghua/${encodeURIComponent(it.id)}`;
+      if (s === "Shinigami") return `#/detail/shinigami/${encodeURIComponent(it.id)}`;
+      if (s === "LK21") return `#/detail/lk21/${encodeURIComponent(it.id)}`;
+      if (s === "NontonDrama") return `#/detail/nd/${encodeURIComponent(it.id)}`;
+      if (s === "DramaBox") return `#/detail/dramabox/${encodeURIComponent(it.id)}`;
+      if (s === "Dailymotion") return `#/detail/dm/${encodeURIComponent(it.id)}`;
+      if (s === "NovelRingan") return `#/detail/novel/${encodeURIComponent(it.id)}`;
+      return "#/all";
+    }
+
+    function syncState() {
+      const p = readPrefs();
+      const petOn = p.petEnabled !== false;
+      document.getElementById("catMini").style.display = petOn ? "block" : "none";
+      document.getElementById("catMiniStatic").style.display = petOn ? "none" : "grid";
+      document.getElementById("catBig").style.display = petOn ? "block" : "none";
+      catMini.setPaused(!petOn);
+      catBig.setPaused(!petOn || !isExpanded);
+      if (p.petVariant) { catMini.setVariant(p.petVariant); catBig.setVariant(p.petVariant); }
+
+      const hist = readHistory();
+      const updates = readUpdates().filter((u) => !u.read);
+      const alertDot = document.getElementById("alertDot");
+      alertDot.classList.toggle("show", updates.length > 0);
+      catMini.setAlert(updates.length > 0);
+      catBig.setAlert(updates.length > 0);
+
+      if (updates.length > 0) {
+        const u0 = updates[0];
+        document.getElementById("kickerTxt").textContent = `${updates.length} Update Baru`;
+        document.getElementById("resumeTitle").textContent = `${u0.title} · ${u0.latest}`;
+        resumeRoute = routeForItem(u0);
+      } else if (hist.length > 0) {
+        const h0 = hist[0];
+        const ctxMode = (h0.kind === "manhwa" || h0.kind === "novel" || h0.source === "Shinigami" || h0.source === "NovelRingan") ? "read" : "watch";
+        catMini.setContext(ctxMode);
+        catBig.setContext(ctxMode);
+        document.getElementById("kickerTxt").textContent = ctxMode === "read" ? "Lanjut Baca" : "Lanjut Nonton";
+        document.getElementById("resumeTitle").textContent = h0.title || "Introvert Area";
+        resumeRoute = routeForItem(h0);
+      } else {
+        document.getElementById("kickerTxt").textContent = "Introvert Area";
+        document.getElementById("resumeTitle").textContent = "9 Sumber · Gratis Tanpa Iklan";
+        resumeRoute = "#/all";
+      }
+
+      const w = localStorage.getItem("introvert_weather_badge") || "";
+      const wt = document.getElementById("weatherTag");
+      if (w) { wt.textContent = w; wt.style.display = "inline-block"; }
+      else { wt.style.display = "none"; }
+    }
+
+    function expand() {
+      clearTimeout(collapseTimer);
+      if (isExpanded) return;
+      isExpanded = true;
+      document.body.classList.add("expanded");
+      catBig.setPaused(readPrefs().petEnabled === false);
+      catBig.wake("happy");
+      postAction({ action: "notch_expand" });
+    }
+    function scheduleCollapse() {
+      clearTimeout(collapseTimer);
+      collapseTimer = setTimeout(() => {
+        isExpanded = false;
+        document.body.classList.remove("expanded");
+        catBig.setPaused(true);
+        postAction({ action: "notch_collapse" });
+      }, 900);
+    }
+
+    const shell = document.getElementById("shell");
+    shell.addEventListener("pointerenter", expand);
+    shell.addEventListener("pointerleave", scheduleCollapse);
+    document.getElementById("collapsedView").onclick = expand;
+    document.getElementById("openFullBtn").onclick = () => postAction({ action: "open_main" });
+    document.getElementById("resumeTitle").onclick = () => postAction({ action: "open_route", route: resumeRoute });
+    document.querySelectorAll("[data-route]").forEach((b) => {
+      b.onclick = () => postAction({ action: "open_route", route: b.dataset.route });
+    });
+
+    window.addEventListener("storage", syncState);
+    setInterval(syncState, 4000);
+    syncState();
+  </script>
+</body>
+</html>

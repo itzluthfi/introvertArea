@@ -5,8 +5,8 @@
   <p>
     <a href="https://itzluthfi.github.io/introvertArea/"><strong>Landing Page</strong></a> ·
     <a href="https://github.com/itzluthfi/introvertArea/releases/latest"><strong>Releases</strong></a> ·
-    <a href="https://github.com/itzluthfi/introvertArea/releases/latest/download/Introvert_2.1.0_x64-setup.exe">Windows Setup</a> ·
-    <a href="https://github.com/itzluthfi/introvertArea/releases/latest/download/introvert-android-v2.1.0.apk">Android APK</a>
+    <a href="https://github.com/itzluthfi/introvertArea/releases/latest/download/Introvert_2.2.0_x64-setup.exe">Windows Setup</a> ·
+    <a href="https://github.com/itzluthfi/introvertArea/releases/latest/download/introvert-android-v2.2.0.apk">Android APK</a>
   </p>
   <p>
     <img src="https://img.shields.io/badge/Anime-Otakudesu%20%C2%B7%20Samehadaku-18181b?style=flat-square&labelColor=09090b&color=27272a" alt="Anime" />
@@ -41,6 +41,8 @@
 - **Pencarian global & per kategori** — satu kolom cari lintas semua sumber, plus search bar khusus di tiap halaman kategori.
 - **Reader & Player in-app** — HLS proxy Dailymotion bebas redirect, kontrol kecepatan, auto-resume, auto-scroll komik, dan reader novel bebas distraksi.
 - **Penyimpanan lokal tanpa database** — history, bookmark, marker episode/chapter selesai, dan ekspor/impor JSON di `localStorage`.
+- **Personalisasi modular:** 5 tema (`Obsidian`, `AMOLED`, `Midnight`, `Warm Espresso`, `Moss`), suasana/cuaca ringan (`Hujan Malam`, `Kunang-kunang`, `Auto Jam`, `Cuaca Live Open-Meteo`), mikro-animasi *specular border*, dan **Custom Cat Pet Engine** (4 varian bulu, 10 state fisika spring).
+- **Windows Interactive Notch & System Tray:** floating pill tepi layar (Kanan/Atas/Kiri, auto-collapse/expand, 1-klik lanjut tonton/baca) + notifikasi update bookmark (in-app inbox, Cat Peek, & Windows Native Toast opsional).
 - **Analitik lokal opsional** — `POST /api/track` & `GET /api/analytics` tersimpan ke `analytics.json`.
 
 ## Preview

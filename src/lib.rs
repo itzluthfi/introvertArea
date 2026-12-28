@@ -319,11 +319,73 @@ fn top_n(map: &HashMap<String, u64>, n: usize) -> Vec<Value> {
         .collect()
 }
 
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(default)]
+pub struct DesktopConfig {
+    pub notch_enabled: bool,
+    pub notch_pos: String,
+    pub close_to_tray: bool,
+    pub pet_enabled: bool,
+    pub pet_variant: String,
+    pub native_toast: bool,
+}
+
+impl Default for DesktopConfig {
+    fn default() -> Self {
+        Self {
+            notch_enabled: true,
+            notch_pos: "right".to_string(),
+            close_to_tray: true,
+            pet_enabled: true,
+            pet_variant: "obsidian".to_string(),
+            native_toast: true,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub struct DesktopAction {
+    pub action: String,
+    pub route: Option<String>,
+    pub title: Option<String>,
+    pub body: Option<String>,
+}
+
+#[derive(Clone, Debug)]
+pub enum DesktopEvent {
+    ConfigChanged(DesktopConfig),
+    Action(DesktopAction),
+}
+
+fn desktop_config_path() -> std::path::PathBuf {
+    if let Ok(dir) = std::env::var("INTROVERT_DATA_DIR") {
+        let p = std::path::PathBuf::from(dir);
+        let _ = std::fs::create_dir_all(&p);
+        return p.join("desktop_config.json");
+    }
+    std::path::PathBuf::from("desktop_config.json")
+}
+
+pub fn load_desktop_config() -> DesktopConfig {
+    std::fs::read_to_string(desktop_config_path())
+        .ok()
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_default()
+}
+
+pub fn save_desktop_config_file(cfg: &DesktopConfig) {
+    if let Ok(raw) = serde_json::to_string_pretty(cfg) {
+        let _ = std::fs::write(desktop_config_path(), raw);
+    }
+}
+
 #[derive(Clone)]
 struct AppState {
     http: Client,
     cache: Arc<RwLock<HashMap<String, (Instant, Value)>>>,
     analytics: Arc<RwLock<AnalyticsStore>>,
+    desktop_cfg: Arc<RwLock<DesktopConfig>>,
+    desktop_tx: Option<tokio::sync::mpsc::UnboundedSender<DesktopEvent>>,
 }
 
 #[derive(Deserialize)]
@@ -2124,7 +2186,55 @@ async fn api_img_proxy(
     out
 }
 
+async fn notch_html() -> Html<&'static str> {
+    Html(include_str!("../static/notch.html"))
+}
+
+async fn cat_pet_js() -> Response {
+    let mut r = (StatusCode::OK, include_str!("../static/cat-pet.js")).into_response();
+    r.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/javascript; charset=utf-8"));
+    r.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("public, max-age=3600"));
+    r
+}
+
+async fn api_desktop_status(State(state): State<Arc<AppState>>) -> Json<Value> {
+    let cfg = state.desktop_cfg.read().await.clone();
+    Json(json!({
+        "is_desktop": state.desktop_tx.is_some(),
+        "config": cfg,
+    }))
+}
+
+async fn api_desktop_config_set(
+    State(state): State<Arc<AppState>>,
+    Json(cfg): Json<DesktopConfig>,
+) -> Json<Value> {
+    save_desktop_config_file(&cfg);
+    *state.desktop_cfg.write().await = cfg.clone();
+    if let Some(ref tx) = state.desktop_tx {
+        let _ = tx.send(DesktopEvent::ConfigChanged(cfg.clone()));
+    }
+    Json(json!({ "ok": true, "config": cfg }))
+}
+
+async fn api_desktop_action(
+    State(state): State<Arc<AppState>>,
+    Json(act): Json<DesktopAction>,
+) -> Json<Value> {
+    if let Some(ref tx) = state.desktop_tx {
+        let _ = tx.send(DesktopEvent::Action(act));
+        return Json(json!({ "ok": true }));
+    }
+    Json(json!({ "ok": false, "reason": "not desktop" }))
+}
+
 pub fn build_router() -> Router {
+    build_router_with_desktop(None)
+}
+
+pub fn build_router_with_desktop(
+    desktop_tx: Option<tokio::sync::mpsc::UnboundedSender<DesktopEvent>>,
+) -> Router {
     let http = Client::builder()
         .http1_title_case_headers()
         .timeout(Duration::from_secs(15))
@@ -2135,6 +2245,8 @@ pub fn build_router() -> Router {
         http,
         cache: Arc::new(RwLock::new(HashMap::new())),
         analytics: Arc::new(RwLock::new(load_analytics())),
+        desktop_cfg: Arc::new(RwLock::new(load_desktop_config())),
+        desktop_tx,
     });
 
     let cors = CorsLayer::new()
@@ -2144,6 +2256,11 @@ pub fn build_router() -> Router {
 
     Router::new()
         .route("/", get(index_html))
+        .route("/notch", get(notch_html))
+        .route("/cat-pet.js", get(cat_pet_js))
+        .route("/api/desktop/status", get(api_desktop_status))
+        .route("/api/desktop/config", axum::routing::post(api_desktop_config_set))
+        .route("/api/desktop/action", axum::routing::post(api_desktop_action))
         .route("/api/track", axum::routing::post(api_track))
         .route("/api/analytics", get(api_analytics))
         .route("/api/sources", get(api_sources))
@@ -2205,6 +2322,14 @@ pub fn build_router() -> Router {
 
 pub async fn run_server_on(listener: tokio::net::TcpListener) {
     let app = build_router();
+    axum::serve(listener, app).await.expect("server error");
+}
+
+pub async fn run_server_with_desktop(
+    listener: tokio::net::TcpListener,
+    desktop_tx: tokio::sync::mpsc::UnboundedSender<DesktopEvent>,
+) {
+    let app = build_router_with_desktop(Some(desktop_tx));
     axum::serve(listener, app).await.expect("server error");
 }
 
