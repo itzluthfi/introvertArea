@@ -1225,6 +1225,28 @@
       pointer-events: none;
       opacity: 0.72;
     }
+    #appUpdateBar {
+      display: none;
+      max-width: 1360px;
+      margin: 8px auto 0;
+      padding: 0 14px;
+      position: relative;
+      z-index: 35;
+    }
+    #appUpdateBar.show { display: block; }
+    .upd-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      font-size: 12.5px;
+      color: var(--text);
+    }
     main, footer { position: relative; z-index: 2; }
 
     .hdr-icon-btn {
@@ -1373,6 +1395,7 @@
     <button class="drawer-link" id="drawerNotifBtn" type="button">Notifikasi Update</button>
   </aside>
 
+  <div id="appUpdateBar"></div>
   <main id="app"></main>
   <div class="sheet-backdrop" id="sheetBackdrop"></div>
   <div class="sheet-panel" id="sheetPanel"></div>
@@ -3842,6 +3865,8 @@
 
     /* ================ PERSONALIZATION, THEMES, AMBIENCE, WEATHER, CAT PET & BOOKMARK NOTIFICATIONS ================ */
     (() => {
+      const APP_VERSION = "2.2.1";
+      const APP_UPD_KEY = "introvert_app_upd_v1";
       const PREF_KEY = "introvert_prefs_v2";
       const UPD_KEY = "introvert_updates_v1";
       const META_KEY = "introvert_bm_meta_v1";
@@ -4028,12 +4053,92 @@
         updateNotifDot();
       }
 
+      let latestAppRelease = null;
+      const isNewerVer = (latest, cur) => {
+        const a = String(latest || "").replace(/^v/i, "").split(".").map((n) => parseInt(n, 10) || 0);
+        const b = String(cur || "").replace(/^v/i, "").split(".").map((n) => parseInt(n, 10) || 0);
+        for (let i = 0; i < 3; i++) {
+          if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
+        }
+        return false;
+      };
+      const openExternalUrl = (url) => {
+        if (desktopInfo.is_desktop) {
+          fetch("/api/desktop/action", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "open_url", route: url }),
+          }).catch(() => { window.open(url, "_blank", "noopener"); });
+        } else {
+          location.href = url;
+        }
+      };
+      const renderAppUpdateBar = () => {
+        const bar = document.getElementById("appUpdateBar");
+        if (!bar) return;
+        const dismissed = sessionStorage.getItem("introvert_upd_dismissed") || "";
+        if (!latestAppRelease || !isNewerVer(latestAppRelease.tag, APP_VERSION) || dismissed === latestAppRelease.tag) {
+          bar.classList.remove("show");
+          bar.innerHTML = "";
+          return;
+        }
+        bar.innerHTML = `
+          <div class="upd-pill">
+            <span><strong>Update ${esc(latestAppRelease.tag)} tersedia</strong> <span style="color:var(--muted);">· Versi sekarang v${APP_VERSION}</span></span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <a class="btn btn-primary btn-sm" id="updDlLink" href="${esc(latestAppRelease.dlUrl)}">Unduh Update</a>
+              <button class="btn btn-sm" id="updDismissBtn" type="button" aria-label="Tutup">×</button>
+            </div>
+          </div>`;
+        bar.classList.add("show");
+        const a = document.getElementById("updDlLink");
+        if (a && desktopInfo.is_desktop) a.onclick = (e) => { e.preventDefault(); openExternalUrl(latestAppRelease.dlUrl); };
+        const x = document.getElementById("updDismissBtn");
+        if (x) x.onclick = () => { sessionStorage.setItem("introvert_upd_dismissed", latestAppRelease.tag); bar.classList.remove("show"); };
+      };
+      async function checkAppUpdate(manual = false) {
+        try {
+          const cached = JSON.parse(localStorage.getItem(APP_UPD_KEY) || "null");
+          if (!manual && cached && Date.now() - (cached.ts || 0) < 21600000) {
+            latestAppRelease = cached;
+            renderAppUpdateBar();
+            updateNotifDot();
+            return;
+          }
+          const r = await fetch("https://api.github.com/repos/itzluthfi/introvertArea/releases/latest", { headers: { Accept: "application/vnd.github+json" } });
+          if (!r.ok) { if (manual) showToast("Gagal mengecek versi terbaru"); return; }
+          const data = await r.json();
+          const tag = String(data.tag_name || "");
+          const isAndroid = /Android/i.test(navigator.userAgent);
+          const assets = Array.isArray(data.assets) ? data.assets : [];
+          const picked = isAndroid
+            ? assets.find((x) => /\.apk$/i.test(x.name || ""))
+            : assets.find((x) => /-setup\.exe$/i.test(x.name || ""));
+          latestAppRelease = {
+            tag,
+            dlUrl: picked?.browser_download_url || data.html_url || "https://github.com/itzluthfi/introvertArea/releases/latest",
+            htmlUrl: data.html_url || "https://github.com/itzluthfi/introvertArea/releases/latest",
+            ts: Date.now(),
+          };
+          localStorage.setItem(APP_UPD_KEY, JSON.stringify(latestAppRelease));
+          renderAppUpdateBar();
+          updateNotifDot();
+          if (manual) {
+            showToast(isNewerVer(tag, APP_VERSION) ? `Update ${tag} tersedia!` : `Aplikasi sudah versi terbaru (v${APP_VERSION})`);
+          }
+        } catch {
+          if (manual) showToast("Gagal mengecek update aplikasi");
+        }
+      }
+
       // Bookmark Update Checker (local, polite sequential polling)
       function updateNotifDot() {
         const unread = loadUpdates().filter((u) => !u.read).length;
+        const hasAppUpd = latestAppRelease && isNewerVer(latestAppRelease.tag, APP_VERSION);
         const dot = document.getElementById("notifDot");
-        if (dot) dot.classList.toggle("show", unread > 0);
-        if (appCat) appCat.setAlert(unread > 0);
+        if (dot) dot.classList.toggle("show", unread > 0 || Boolean(hasAppUpd));
+        if (appCat) appCat.setAlert(unread > 0 || Boolean(hasAppUpd));
+        localStorage.setItem("introvert_unread_count", String(unread + (hasAppUpd ? 1 : 0)));
       }
 
       async function checkBookmarkUpdates(manual = false) {
@@ -4101,9 +4206,22 @@
 
       function openNotifSheet() {
         const list = loadUpdates();
+        const hasAppUpd = latestAppRelease && isNewerVer(latestAppRelease.tag, APP_VERSION);
+        const appUpdHtml = hasAppUpd ? `
+          <div class="upd-pill" style="margin-bottom:12px;">
+            <div>
+              <div style="font-weight:700;">Update Aplikasi ${esc(latestAppRelease.tag)}</div>
+              <div style="font-size:11.5px;color:var(--muted);">Terpasang: v${APP_VERSION}</div>
+            </div>
+            <a class="btn btn-primary btn-sm" id="sheetAppUpdDl" href="${esc(latestAppRelease.dlUrl)}">Unduh</a>
+          </div>` : "";
         const body = `
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;">
-            <button class="btn btn-primary btn-sm" id="checkUpdNowBtn" type="button">Cek Update Sekarang</button>
+          ${appUpdHtml}
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-primary btn-sm" id="checkUpdNowBtn" type="button">Cek Bookmark</button>
+              <button class="btn btn-sm" id="checkAppVerBtn" type="button">Cek Versi App (v${APP_VERSION})</button>
+            </div>
             ${list.length ? `<button class="btn btn-sm" id="markAllReadBtn" type="button">Tandai Dibaca</button>` : ""}
           </div>
           <div style="display:flex;flex-direction:column;gap:8px;">
@@ -4114,10 +4232,13 @@
                   <div style="font-size:11.5px;color:var(--dim);">${esc(u.source)} · ${esc(u.latest)}</div>
                 </div>
                 <span class="pill ok">Buka</span>
-              </div>`).join("") : `<div style="color:var(--dim);font-size:13px;padding:12px 0;">Belum ada update baru. Bookmark Komik, Novel, Anime, atau Series lalu klik "Cek Update Sekarang".</div>`}
+              </div>`).join("") : `<div style="color:var(--dim);font-size:13px;padding:12px 0;">Belum ada update baru. Bookmark Komik, Novel, Anime, atau Series lalu klik "Cek Bookmark".</div>`}
           </div>`;
-        openSheet("Notifikasi Update Bookmark", body);
+        openSheet("Notifikasi & Update", body);
+        const dlBtn = document.getElementById("sheetAppUpdDl");
+        if (dlBtn && desktopInfo.is_desktop) dlBtn.onclick = (e) => { e.preventDefault(); openExternalUrl(latestAppRelease.dlUrl); };
         document.getElementById("checkUpdNowBtn").onclick = async () => { closeSheet(); await checkBookmarkUpdates(true); };
+        document.getElementById("checkAppVerBtn").onclick = async () => { await checkAppUpdate(true); openNotifSheet(); };
         const mr = document.getElementById("markAllReadBtn");
         if (mr) mr.onclick = () => {
           const arr = loadUpdates().map((x) => ({ ...x, read: true }));
@@ -4217,6 +4338,7 @@
       }).catch(() => {});
 
       applyPrefs();
+      setTimeout(() => checkAppUpdate(false), 4000);
       if (prefs.notifInterval > 0) {
         setTimeout(() => checkBookmarkUpdates(false), 7000);
         setInterval(() => { if (prefs.notifInterval > 0) checkBookmarkUpdates(false); }, Math.max(15, prefs.notifInterval) * 60000);
