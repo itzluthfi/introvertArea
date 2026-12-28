@@ -1233,6 +1233,8 @@
       lkSort: "latest",
       lkQuality: "all",
       lkGenre: "all",
+      ndMode: false,
+      ndCat: "latest-series",
       rdAutoSpeed: 0,
       page: 1,
       animeGenres: [],
@@ -1263,6 +1265,43 @@
         return (doc.body?.textContent || "").trim();
       } catch { return String(html ?? "").replace(/<[^>]*>/g, "").trim(); }
     };
+
+    async function loadLk21Comments(containerEl, slug, sort = "date_desc") {
+      if (!containerEl) return;
+      containerEl.innerHTML = `<div class="empty" style="padding:18px 0;">Memuat komentar asli LK21...</div>`;
+      try {
+        const res = await getJson(`/api/film/lk21/comments?slug=${encodeURIComponent(slug)}&limit=20&offset=0&sort=${sort}`);
+        const list = res?.comments || [];
+        const total = res?.count ?? list.length;
+        containerEl.innerHTML = `
+          <div class="section-head" style="margin-bottom:12px;">
+            <h2>Komentar LK21 (${total})</h2>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-sm ${sort === "date_desc" ? "btn-active" : ""}" data-lksortc="date_desc">Terbaru</button>
+              <button class="btn btn-sm ${sort === "vote" ? "btn-active" : ""}" data-lksortc="vote">Populer</button>
+            </div>
+          </div>
+          ${list.length ? `<div style="display:flex;flex-direction:column;gap:10px;">
+            ${list.map((c) => {
+              const nick = c.nick || "Anonim";
+              const text = stripTags(c.content_marked || c.content || "");
+              const vote = c.vote_up || c.vote || 0;
+              return `<div class="repo-card" style="padding:12px 14px;gap:5px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                  <strong style="font-size:13px;">${esc(nick)}</strong>
+                  <span class="pill" style="font-size:10px;">+${vote}</span>
+                </div>
+                <div style="font-size:13px;color:var(--muted);line-height:1.5;overflow-wrap:anywhere;">${esc(text)}</div>
+              </div>`;
+            }).join("")}
+          </div>` : `<div class="empty" style="padding:18px 0;">Belum ada komentar untuk film ini.</div>`}`;
+        containerEl.querySelectorAll("[data-lksortc]").forEach((b) => {
+          b.onclick = () => loadLk21Comments(containerEl, slug, b.dataset.lksortc);
+        });
+      } catch {
+        containerEl.innerHTML = `<div class="empty" style="padding:18px 0;">Komentar LK21 tidak tersedia.</div>`;
+      }
+    }
 
     async function loadShinigamiComments(containerEl, pageKey, sort = "date_desc") {
       if (!containerEl) return;
@@ -1782,7 +1821,20 @@
         jobs.push(getJson("/api/donghua").then((v) => ({ id: "dh", title: "Donghua · Anichin", items: normalizeDonghua(v) })));
       }
       if (t === "movies") {
-        jobs.push(getJson(`/api/film/lk21?page=${p}`).then((v) => ({ id: "lk", title: `Film Terbaru · LK21 (Hal ${p})`, items: normalizeLk21(v), hasNext: (v?.data || []).length > 0 })));
+        if (state.ndMode) {
+          jobs.push(getJson(`/api/series/nd?page=${p}&category=${encodeURIComponent(state.ndCat)}`).then((v) => ({
+            id: "lk",
+            title: `Series · NontonDrama (Hal ${p})`,
+            items: (v?.data || []).map((x) => ({
+              source: "NontonDrama", kind: "series", id: x.slug || "", title: x.title || x.slug || "Tanpa judul",
+              img: x.poster || "", sub: [x.quality || "Series", x.year || "", x.rating ? `★ ${x.rating}` : ""].filter(Boolean).join(" · "), raw: x,
+            })),
+            hasNext: (v?.data || []).length > 0,
+          })));
+        } else {
+          const lkSortParam = ["latest", "populer", "rating", "most-commented"].includes(state.lkSort) ? state.lkSort : "latest";
+          jobs.push(getJson(`/api/film/lk21?page=${p}&sort=${lkSortParam}`).then((v) => ({ id: "lk", title: `Film · LK21 (Hal ${p})`, items: normalizeLk21(v), hasNext: (v?.data || []).length > 0 })));
+        }
       }
       if (t === "drama") {
         jobs.push(getJson("/api/drama/home").then((v) => ({
@@ -1837,20 +1889,21 @@
         if (state.lkQuality !== "all") activeFilterCount++;
         if (state.lkGenre !== "all") activeFilterCount++;
         const rawLk = state.cache["lk"] || [];
-        const lkFiltered = rawLk.filter((x) => {
+        const lkFiltered = state.ndMode ? rawLk : rawLk.filter((x) => {
           const okQ = state.lkQuality === "all" || String(x.raw?.quality || "").toLowerCase().includes(state.lkQuality.toLowerCase());
           const okG = state.lkGenre === "all" || String(x.raw?.genre || "").toLowerCase() === state.lkGenre.toLowerCase();
           return okQ && okG;
         });
-        const lkSorted = [...lkFiltered].sort((a, b) => {
-          if (state.lkSort === "rating") return (parseFloat(b.raw?.rating) || 0) - (parseFloat(a.raw?.rating) || 0);
-          if (state.lkSort === "year") return (parseInt(b.raw?.year) || 0) - (parseInt(a.raw?.year) || 0);
-          return 0;
-        });
-        state.cache["lk_view"] = lkSorted;
-        sectionsHtml = renderSection(`Film · LK21 (Hal ${p})`, lkSorted, "lk_view", true);
+        state.cache["lk_view"] = lkFiltered;
+        sectionsHtml = renderSection(state.ndMode ? `Series · NontonDrama (Hal ${p})` : `Film · LK21 (Hal ${p})`, lkFiltered, "lk_view", true);
         filterHtml = `<div class="cat-toolbar">
-          <div class="chip-row">${[["latest","Terbaru"],["rating","Rating"],["year","Tahun"]].map(([v,l]) => `<button class="chip ${state.lkSort === v ? "active" : ""}" data-lksort="${v}">${l}</button>`).join("")}</div>
+          <div class="chip-row">
+            <button class="chip ${!state.ndMode && state.lkSort === "latest" ? "active" : ""}" data-lksort="latest">Terbaru</button>
+            <button class="chip ${!state.ndMode && state.lkSort === "populer" ? "active" : ""}" data-lksort="populer">Populer</button>
+            <button class="chip ${!state.ndMode && state.lkSort === "rating" ? "active" : ""}" data-lksort="rating">Rating</button>
+            <button class="chip ${!state.ndMode && state.lkSort === "most-commented" ? "active" : ""}" data-lksort="most-commented">Komen</button>
+            <button class="chip ${state.ndMode ? "active" : ""}" id="ndModeBtn" type="button">Series</button>
+          </div>
           <div class="cat-actions">
             <button class="btn btn-sm filter-btn" id="openFilterBtn" type="button" aria-label="Filter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>${activeFilterCount ? `<span class="filter-badge">${activeFilterCount}</span>` : ""}</button>
           </div>
@@ -1945,7 +1998,9 @@
       appEl.querySelectorAll("[data-src]").forEach((b) => b.onclick = () => { state.sourceFilter = b.dataset.src; state.genreFilter = "all"; state.page = 1; renderHomeView(); });
       const qdBtn = document.getElementById("quickDramaBtn");
       if (qdBtn) qdBtn.onclick = () => go("#/drama");
-      appEl.querySelectorAll("[data-lksort]").forEach((b) => b.onclick = () => { state.lkSort = b.dataset.lksort; renderHomeView(); });
+      appEl.querySelectorAll("[data-lksort]").forEach((b) => b.onclick = () => { state.ndMode = false; state.lkSort = b.dataset.lksort; state.page = 1; renderHomeView(); });
+      const ndBtn = document.getElementById("ndModeBtn");
+      if (ndBtn) ndBtn.onclick = () => { state.ndMode = true; state.page = 1; renderHomeView(); };
       const ofBtn = document.getElementById("openFilterBtn");
       if (ofBtn) ofBtn.onclick = () => {
         if (t === "manhwa") {
@@ -1968,16 +2023,25 @@
           sheetPanel.querySelectorAll("[data-sgenre]").forEach((b) => b.onclick = () => { state.genreFilter = b.dataset.sgenre; state.page = 1; closeSheet(); renderHomeView(); });
           document.getElementById("resetFilterBtn").onclick = () => { state.sourceFilter = "all"; state.genreFilter = "all"; state.page = 1; closeSheet(); renderHomeView(); };
         } else if (t === "movies") {
-          const rawLk = state.cache["lk"] || [];
-          const quals = ["all", ...Array.from(new Set(rawLk.map((x) => String(x.raw?.quality || "").trim()).filter(Boolean)))];
-          const genres = ["all", ...Array.from(new Set(rawLk.map((x) => String(x.raw?.genre || "").trim()).filter(Boolean)))];
-          openSheet("Filter Film · LK21", `
-            <div class="sheet-group"><span class="sheet-group-title">Kualitas</span><div class="sheet-chips">${quals.map((q) => `<button class="chip ${state.lkQuality === q ? "active" : ""}" data-slkq="${esc(q)}">${q === "all" ? "Semua" : esc(q)}</button>`).join("")}</div></div>
-            <div class="sheet-group"><span class="sheet-group-title">Genre (halaman ini)</span><div class="sheet-chips">${genres.map((g) => `<button class="chip ${state.lkGenre === g ? "active" : ""}" data-slkg="${esc(g)}">${g === "all" ? "Semua" : esc(g)}</button>`).join("")}</div></div>
-            <button class="btn btn-sm" id="resetFilterBtn" type="button">Reset filter</button>`);
-          sheetPanel.querySelectorAll("[data-slkq]").forEach((b) => b.onclick = () => { state.lkQuality = b.dataset.slkq; closeSheet(); renderHomeView(); });
-          sheetPanel.querySelectorAll("[data-slkg]").forEach((b) => b.onclick = () => { state.lkGenre = b.dataset.slkg; closeSheet(); renderHomeView(); });
-          document.getElementById("resetFilterBtn").onclick = () => { state.lkQuality = "all"; state.lkGenre = "all"; state.lkSort = "latest"; closeSheet(); renderHomeView(); };
+          if (state.ndMode) {
+            const cats = [["latest-series","Terbaru"],["ongoing","Ongoing"],["complete","Tamat"],["west","Barat"],["asian","Asia"],["populer","Populer"],["rating","Rating"]];
+            openSheet("Kategori Series · NontonDrama", `
+              <div class="sheet-group"><span class="sheet-group-title">Kategori</span><div class="sheet-chips">${cats.map(([v,l]) => `<button class="chip ${state.ndCat === v ? "active" : ""}" data-ndcat="${v}">${l}</button>`).join("")}</div></div>
+              <button class="btn btn-sm" id="resetFilterBtn" type="button">Kembali ke Film</button>`);
+            sheetPanel.querySelectorAll("[data-ndcat]").forEach((b) => b.onclick = () => { state.ndCat = b.dataset.ndcat; state.page = 1; closeSheet(); renderHomeView(); });
+            document.getElementById("resetFilterBtn").onclick = () => { state.ndMode = false; state.page = 1; closeSheet(); renderHomeView(); };
+          } else {
+            const rawLk = state.cache["lk"] || [];
+            const quals = ["all", ...Array.from(new Set(rawLk.map((x) => String(x.raw?.quality || "").trim()).filter(Boolean)))];
+            const genres = ["all", ...Array.from(new Set(rawLk.map((x) => String(x.raw?.genre || "").trim()).filter(Boolean)))];
+            openSheet("Filter Film · LK21", `
+              <div class="sheet-group"><span class="sheet-group-title">Kualitas</span><div class="sheet-chips">${quals.map((q) => `<button class="chip ${state.lkQuality === q ? "active" : ""}" data-slkq="${esc(q)}">${q === "all" ? "Semua" : esc(q)}</button>`).join("")}</div></div>
+              <div class="sheet-group"><span class="sheet-group-title">Genre (halaman ini)</span><div class="sheet-chips">${genres.map((g) => `<button class="chip ${state.lkGenre === g ? "active" : ""}" data-slkg="${esc(g)}">${g === "all" ? "Semua" : esc(g)}</button>`).join("")}</div></div>
+              <button class="btn btn-sm" id="resetFilterBtn" type="button">Reset filter</button>`);
+            sheetPanel.querySelectorAll("[data-slkq]").forEach((b) => b.onclick = () => { state.lkQuality = b.dataset.slkq; closeSheet(); renderHomeView(); });
+            sheetPanel.querySelectorAll("[data-slkg]").forEach((b) => b.onclick = () => { state.lkGenre = b.dataset.slkg; closeSheet(); renderHomeView(); });
+            document.getElementById("resetFilterBtn").onclick = () => { state.lkQuality = "all"; state.lkGenre = "all"; state.lkSort = "latest"; closeSheet(); renderHomeView(); };
+          }
         }
       };
       appEl.querySelectorAll("[data-sub]").forEach((b) => b.onclick = () => { state.subTab = b.dataset.sub; state.genreFilter = "all"; state.page = 1; renderHomeView(); });
@@ -2128,6 +2192,7 @@
       else if (item.source === "Donghua") go(`#/detail/donghua/${encodeURIComponent(item.id)}`);
       else if (item.source === "Shinigami") go(`#/detail/shinigami/${encodeURIComponent(item.id)}`);
       else if (item.source === "LK21") go(`#/detail/lk21/${encodeURIComponent(item.id)}`);
+      else if (item.source === "NontonDrama") go(`#/detail/nd/${encodeURIComponent(item.id)}`);
       else if (item.source === "DramaBox") go(`#/detail/dramabox/${encodeURIComponent(item.id)}`);
     }
 
@@ -2465,9 +2530,10 @@
               <div class="dh-ep-list">${eps.map((e) => {
                 const rawLabel = e.episode || e.title || e.slug;
                 const isCur = e.slug === slug;
-                return `<button class="dh-ep-btn ${isCur ? "current" : ""}" data-dhslug="${esc(e.slug)}" title="${esc(rawLabel)}">
+                const seen = isWatched(`Donghua:${e.slug}`);
+                return `<button class="dh-ep-btn ${isCur ? "current" : (seen ? "watched" : "")}" data-dhslug="${esc(e.slug)}" title="${esc(rawLabel)}">
                   <span>${esc(shortEp(e))}</span>
-                  ${isCur ? `<span style="font-family:var(--mono);font-size:10px;">Aktif</span>` : ""}
+                  ${isCur ? `<span style="font-family:var(--mono);font-size:10px;">Aktif</span>` : (seen ? `<span style="font-family:var(--mono);font-size:10px;color:var(--ok);">✓</span>` : "")}
                 </button>`;
               }).join("")}</div>
             </aside>
@@ -2483,6 +2549,7 @@
         const pShell = document.getElementById("pShell");
         const badge = document.getElementById("streamBadge");
         if (mainUrl) mountStream(pShell, badge, mainUrl, `Donghua:${slug}`);
+        markWatched(`Donghua:${slug}`);
         appEl.querySelectorAll("[data-dhurl]").forEach((b) => b.onclick = () => {
           appEl.querySelectorAll("[data-dhurl]").forEach((x) => x.classList.remove("btn-active"));
           b.classList.add("btn-active");
@@ -2613,7 +2680,9 @@
               ${item.img ? `<img class="detail-cover" src="${esc(proxyImg(item.img))}" alt="${esc(item.title)}" />` : ""}
               <div class="detail-meta"><h1>${esc(item.title)}</h1><p>${esc(d.synopsis || "Tidak ada sinopsis.")}</p></div>
             </div>
-          </div>`;
+          </div>
+          <div class="panel" id="lkCommentsBox" style="margin-top:18px;"></div>`;
+        loadLk21Comments(document.getElementById("lkCommentsBox"), slug);
         document.getElementById("backLk").onclick = () => go("#/movies");
         document.getElementById("lkSaveBtn").onclick = (e) => {
           toggleBookmark(item);
@@ -2631,6 +2700,104 @@
         });
       } catch (e) {
         appEl.innerHTML = `<div class="empty">Gagal memuat film: ${esc(e.message)}</div>`;
+      }
+    }
+
+    /* ---------------- FULL NONTONDRAMA SERIES WATCH PAGE ---------------- */
+    async function renderNdSeriesPage(slug) {
+      destroyPlayer();
+      clearInterval(state.heroTimer);
+      window.scrollTo(0, 0);
+      appEl.innerHTML = loadingHtml("Memuat series NontonDrama...");
+      try {
+        const d = await getJson(`/api/series/nd/detail/${encodeURIComponent(slug)}`);
+        const seasonsObj = d.seasons && typeof d.seasons === "object" ? d.seasons : {};
+        const seasonKeys = Object.keys(seasonsObj).sort((a, b) => Number(a) - Number(b));
+        let curSeason = seasonKeys[0] || "";
+        let curEpIdx = 0;
+        const item = { source: "NontonDrama", kind: "series", id: slug, title: d.title || slug, img: d.poster || "", sub: `${seasonKeys.length} Season` };
+
+        const loadEp = async (sKey, epIdx) => {
+          curSeason = sKey;
+          curEpIdx = epIdx;
+          const list = seasonsObj[sKey] || [];
+          const ep = list[epIdx];
+          if (!ep) return;
+          markWatched(`ND:${slug}:${ep.slug}`);
+          pushHistory(item, `S${sKey} Ep ${ep.episode_no || epIdx + 1}`);
+          draw();
+          const pShell = document.getElementById("pShell");
+          const badge = document.getElementById("streamBadge");
+          const srvBox = document.getElementById("srvBox");
+          pShell.innerHTML = loadingHtml(`Memuat S${sKey} Ep ${ep.episode_no || epIdx + 1}...`);
+          try {
+            const er = await getJson(`/api/series/nd/episode/${encodeURIComponent(ep.slug)}`);
+            const servers = Array.isArray(er.servers) ? er.servers : [];
+            if (servers.length) {
+              srvBox.innerHTML = `<div class="server-row"><span class="server-label">Server</span>${servers.map((s, i) => `<button class="btn btn-sm ${i === 0 ? "btn-active" : ""}" data-ndurl="${esc(s.url)}">${esc(s.name)}</button>`).join("")}</div>`;
+              mountStream(pShell, badge, servers[0].url, `ND:${ep.slug}`);
+              srvBox.querySelectorAll("[data-ndurl]").forEach((b) => b.onclick = () => {
+                srvBox.querySelectorAll("[data-ndurl]").forEach((x) => x.classList.remove("btn-active"));
+                b.classList.add("btn-active");
+                mountStream(pShell, badge, b.dataset.ndurl, `ND:${ep.slug}`);
+              });
+            } else {
+              srvBox.innerHTML = "";
+              pShell.innerHTML = `<div class="empty">Server episode belum tersedia.</div>`;
+            }
+          } catch (e) {
+            pShell.innerHTML = `<div class="empty">Gagal memuat episode: ${esc(e.message)}</div>`;
+          }
+        };
+
+        const draw = () => {
+          const list = seasonsObj[curSeason] || [];
+          appEl.innerHTML = `
+            <div class="page-head">
+              <div class="breadcrumb"><button class="btn btn-sm" id="backNd">← Kembali</button><span>/</span><span>NontonDrama</span><span>/</span><strong>${esc(item.title)}</strong></div>
+              <button class="btn btn-sm ${isBookmarked(item) ? "btn-primary" : ""}" id="ndSaveBtn">${isBookmarked(item) ? "Tersimpan" : "Simpan"}</button>
+            </div>
+            <div class="detail-layout">
+              <div class="panel">
+                <div class="player-shell" id="pShell"><div class="empty">${list.length ? "Pilih episode untuk mulai menonton." : "Belum ada episode."}</div></div>
+                <div class="player-controls">
+                  <div class="player-ctrl-group">
+                    <span class="pill" id="streamBadge">Siap</span>
+                    <button class="btn btn-sm" id="ndPrev" ${curEpIdx <= 0 ? "disabled" : ""}>← Prev Ep</button>
+                    <button class="btn btn-sm btn-primary" id="ndNext" ${curEpIdx >= list.length - 1 ? "disabled" : ""}>Next Ep →</button>
+                  </div>
+                </div>
+                <div class="server-box" id="srvBox"></div>
+                <div class="detail-banner" style="margin-top:18px;margin-bottom:0;">
+                  ${item.img ? `<img class="detail-cover" src="${esc(proxyImg(item.img))}" alt="${esc(item.title)}" />` : ""}
+                  <div class="detail-meta"><h1>${esc(item.title)}</h1><p>${esc(d.synopsis || "Tidak ada sinopsis.")}</p></div>
+                </div>
+              </div>
+              <aside class="panel">
+                <div class="section-head" style="margin-bottom:10px;"><h2>Episode</h2><span>${list.length}</span></div>
+                ${seasonKeys.length > 1 ? `<div class="chip-row" style="margin-bottom:10px;">${seasonKeys.map((sk) => `<button class="chip ${sk === curSeason ? "active" : ""}" data-sk="${esc(sk)}">Season ${esc(sk)}</button>`).join("")}</div>` : ""}
+                <div class="ep-list">
+                  ${list.map((ep, i) => `<button class="btn btn-sm ep-btn ${i === curEpIdx ? "current" : (isWatched(`ND:${slug}:${ep.slug}`) ? "watched" : "")}" data-ndidx="${i}">Ep ${esc(ep.episode_no || i + 1)}</button>`).join("")}
+                </div>
+              </aside>
+            </div>`;
+          document.getElementById("backNd").onclick = () => { state.ndMode = true; go("#/movies"); };
+          document.getElementById("ndSaveBtn").onclick = (e) => {
+            toggleBookmark(item);
+            const saved = isBookmarked(item);
+            e.currentTarget.textContent = saved ? "Tersimpan" : "Simpan";
+            e.currentTarget.classList.toggle("btn-primary", saved);
+          };
+          document.getElementById("ndPrev").onclick = () => { if (curEpIdx > 0) loadEp(curSeason, curEpIdx - 1); };
+          document.getElementById("ndNext").onclick = () => { if (curEpIdx < list.length - 1) loadEp(curSeason, curEpIdx + 1); };
+          appEl.querySelectorAll("[data-sk]").forEach((b) => b.onclick = () => loadEp(b.dataset.sk, 0));
+          appEl.querySelectorAll("[data-ndidx]").forEach((b) => b.onclick = () => loadEp(curSeason, Number(b.dataset.ndidx)));
+        };
+
+        draw();
+        if (curSeason && (seasonsObj[curSeason] || []).length) loadEp(curSeason, 0);
+      } catch (e) {
+        appEl.innerHTML = `<div class="empty">Gagal memuat series: ${esc(e.message)}</div>`;
       }
     }
 
@@ -2936,6 +3103,7 @@
       if (parts[0] === "detail" && parts[1] === "samehadaku" && parts[2]) { setActiveTab("anime"); return renderAnimePage("samehadaku", decodeURIComponent(parts[2])); }
       if (parts[0] === "detail" && parts[1] === "donghua" && parts[2]) { setActiveTab("donghua"); return renderDonghuaPage(decodeURIComponent(parts[2])); }
       if (parts[0] === "detail" && parts[1] === "lk21" && parts[2]) { setActiveTab("movies"); return renderLk21Page(decodeURIComponent(parts[2])); }
+      if (parts[0] === "detail" && parts[1] === "nd" && parts[2]) { setActiveTab("movies"); return renderNdSeriesPage(decodeURIComponent(parts[2])); }
       if (parts[0] === "detail" && parts[1] === "dramabox" && parts[2]) { setActiveTab("drama"); return renderDramaBoxPage(decodeURIComponent(parts[2])); }
       if (parts[0] === "detail" && parts[1] === "shinigami" && parts[2]) { setActiveTab("manhwa"); return renderShinigamiDetailPage(decodeURIComponent(parts[2])); }
       if (parts[0] === "read" && parts[1] && parts[2]) { setActiveTab("manhwa"); return renderShinigamiReaderPage(decodeURIComponent(parts[1]), decodeURIComponent(parts[2])); }

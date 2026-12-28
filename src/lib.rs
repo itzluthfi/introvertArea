@@ -26,6 +26,8 @@ const SHINIGAMI_BASE: &str = "https://api.shinigami.io";
 const SHINIGAMI_ORIGIN: &str = "https://s2.shinigami.mx";
 const SHINIGAMI_REFERER: &str = "https://s2.shinigami.mx/";
 const LK21_BASE: &str = "https://tv14.lk21official.cc";
+const ND_BASE: &str = "https://tv1.nontondrama.vip";
+const LK21_ARTALK_BASE: &str = "https://social.santai.lol";
 const DRAMABOX_BASE: &str = "https://www.dramaboxdb.com";
 const DRAMABOX_UA: &str = "okhttp/4.10.0";
 
@@ -326,6 +328,16 @@ struct AppState {
 #[derive(Deserialize)]
 struct PageQuery {
     page: Option<u32>,
+    sort: Option<String>,
+    category: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct Lk21CommentsQuery {
+    slug: String,
+    limit: Option<u32>,
+    offset: Option<u32>,
+    sort: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -594,17 +606,7 @@ async fn fetch_html_cached(
     Ok((text, false))
 }
 
-async fn api_lk21_list(
-    State(state): State<Arc<AppState>>,
-    Query(q): Query<PageQuery>,
-) -> Response {
-    let page = q.page.unwrap_or(1).max(1);
-    let url = format!("{LK21_BASE}/latest/page/{page}");
-    let (html, hit) = match fetch_html_cached(&state, &url, &format!("{LK21_BASE}/"), LIST_TTL).await {
-        Ok(x) => x,
-        Err((s, m)) => return json_error(s, m),
-    };
-
+fn parse_lk21_cards(html: &str) -> Vec<Value> {
     let re_card = Regex::new(
         r#"itemtype="https://schema\.org/Movie">[\s\S]*?href="/([a-zA-Z0-9\-]+)"[\s\S]*?alt="([^"]+)"[\s\S]*?src="(https?://[^"]+)"#,
     )
@@ -621,8 +623,7 @@ async fn api_lk21_list(
         while end > 0 && !chunk.is_char_boundary(end) {
             end -= 1;
         }
-        let block = &chunk[..end];
-        let full = format!(r#"itemtype="https://schema.org/Movie">{block}"#);
+        let full = format!(r#"itemtype="https://schema.org/Movie">{}"#, &chunk[..end]);
         let Some(ref re) = re_card else { break };
         let Some(c) = re.captures(&full) else { continue };
         let slug = c.get(1).map(|m| m.as_str()).unwrap_or("").to_string();
@@ -631,43 +632,128 @@ async fn api_lk21_list(
         }
         let title = html_unescape_basic(c.get(2).map(|m| m.as_str()).unwrap_or(&slug));
         let poster = c.get(3).map(|m| m.as_str()).unwrap_or("").to_string();
-        let rating = re_rating
-            .as_ref()
-            .and_then(|r| r.captures(&full))
-            .and_then(|m| m.get(1))
-            .map(|m| m.as_str())
-            .unwrap_or("");
-        let year = re_year
-            .as_ref()
-            .and_then(|r| r.captures(&full))
-            .and_then(|m| m.get(1))
-            .map(|m| m.as_str())
-            .unwrap_or("");
-        let quality = re_quality
-            .as_ref()
-            .and_then(|r| r.captures(&full))
-            .and_then(|m| m.get(1))
-            .map(|m| m.as_str())
-            .unwrap_or("HD");
-        let genre = re_genre
-            .as_ref()
-            .and_then(|r| r.captures(&full))
-            .and_then(|m| m.get(1))
-            .map(|m| m.as_str())
-            .unwrap_or("");
-
-        items.push(json!({
-            "slug": slug,
-            "title": title,
-            "poster": poster,
-            "rating": rating,
-            "year": year,
-            "quality": quality,
-            "genre": genre
-        }));
+        let rating = re_rating.as_ref().and_then(|r| r.captures(&full)).and_then(|m| m.get(1)).map(|m| m.as_str()).unwrap_or("");
+        let year = re_year.as_ref().and_then(|r| r.captures(&full)).and_then(|m| m.get(1)).map(|m| m.as_str()).unwrap_or("");
+        let quality = re_quality.as_ref().and_then(|r| r.captures(&full)).and_then(|m| m.get(1)).map(|m| m.as_str()).unwrap_or("HD");
+        let genre = re_genre.as_ref().and_then(|r| r.captures(&full)).and_then(|m| m.get(1)).map(|m| m.as_str()).unwrap_or("");
+        items.push(json!({ "slug": slug, "title": title, "poster": poster, "rating": rating, "year": year, "quality": quality, "genre": genre }));
     }
+    items
+}
 
-    ok_cached_json(json!({ "page": page, "data": items }), hit, 180)
+fn parse_videonode_servers(html: &str) -> Vec<Value> {
+    let mut servers: Vec<Value> = Vec::new();
+    let mut seen = HashSet::new();
+    if let Ok(re) = Regex::new(r#"https?://videonode\.de/iframe3/([a-zA-Z0-9_\-]+)/([a-zA-Z0-9_\-]+)"#) {
+        for c in re.captures_iter(html) {
+            let full_url = c.get(0).map(|m| m.as_str()).unwrap_or("").to_string();
+            let name = c.get(1).map(|m| m.as_str()).unwrap_or("Server").to_uppercase();
+            if seen.insert(full_url.clone()) {
+                servers.push(json!({ "name": name, "url": full_url }));
+            }
+        }
+    }
+    servers.sort_by_key(|s| match s.get("name").and_then(|v| v.as_str()).unwrap_or("") {
+        "CAST" => 0,
+        "HYDRAX" => 1,
+        "P2P" => 3,
+        _ => 2,
+    });
+    servers
+}
+
+async fn api_lk21_list(State(state): State<Arc<AppState>>, Query(q): Query<PageQuery>) -> Response {
+    let page = q.page.unwrap_or(1).max(1);
+    let section = match q.sort.as_deref().unwrap_or("latest") {
+        "populer" => "populer",
+        "rating" => "rating",
+        "most-commented" => "most-commented",
+        _ => "latest",
+    };
+    let url = format!("{LK21_BASE}/{section}/page/{page}");
+    let (html, hit) = match fetch_html_cached(&state, &url, &format!("{LK21_BASE}/"), LIST_TTL).await {
+        Ok(x) => x,
+        Err((s, m)) => return json_error(s, m),
+    };
+    ok_cached_json(json!({ "page": page, "sort": section, "data": parse_lk21_cards(&html) }), hit, 180)
+}
+
+async fn api_lk21_comments(State(state): State<Arc<AppState>>, Query(q): Query<Lk21CommentsQuery>) -> Response {
+    let limit = q.limit.unwrap_or(20).min(50);
+    let offset = q.offset.unwrap_or(0);
+    let sort = if q.sort.as_deref() == Some("vote") { "vote" } else { "date_desc" };
+    let page_key = format!("/{}/", q.slug.trim().trim_matches('/'));
+    let url = format!(
+        "{LK21_ARTALK_BASE}/api/v2/comments?site_name=Lk21&page_key={}&offset={offset}&limit={limit}&sort_by={sort}",
+        pct_encode(&page_key)
+    );
+    match fetch_json_cached(&state, &url, false, Duration::from_secs(60)).await {
+        Ok((v, hit)) => ok_cached_json(v, hit, 60),
+        Err((s, m)) => json_error(s, m),
+    }
+}
+
+async fn api_nd_list(State(state): State<Arc<AppState>>, Query(q): Query<PageQuery>) -> Response {
+    let page = q.page.unwrap_or(1).max(1);
+    let path = match q.category.as_deref().unwrap_or("latest-series") {
+        "populer" => "populer",
+        "rating" => "rating",
+        "ongoing" => "series/ongoing",
+        "complete" => "series/complete",
+        "west" => "series/west",
+        "asian" => "series/asian",
+        _ => "latest-series",
+    };
+    let url = format!("{ND_BASE}/{path}/page/{page}");
+    let (html, hit) = match fetch_html_cached(&state, &url, &format!("{ND_BASE}/"), LIST_TTL).await {
+        Ok(x) => x,
+        Err((s, m)) => return json_error(s, m),
+    };
+    ok_cached_json(json!({ "page": page, "category": path, "data": parse_lk21_cards(&html) }), hit, 180)
+}
+
+async fn api_nd_detail(State(state): State<Arc<AppState>>, Path(slug): Path<String>) -> Response {
+    let clean = slug.trim_matches('/');
+    let url = format!("{ND_BASE}/{}", pct_encode(clean));
+    let (html, hit) = match fetch_html_cached(&state, &url, &format!("{ND_BASE}/"), DETAIL_TTL).await {
+        Ok(x) => x,
+        Err((s, m)) => return json_error(s, m),
+    };
+    let title = Regex::new(r#"<h1[^>]*>([^<]+)</h1>"#)
+        .ok()
+        .and_then(|r| r.captures(&html))
+        .and_then(|c| c.get(1))
+        .map(|m| html_unescape_basic(m.as_str().trim()))
+        .unwrap_or_else(|| clean.to_string());
+    let poster = Regex::new(r#"property="og:image" content="([^"]+)""#)
+        .ok()
+        .and_then(|r| r.captures(&html))
+        .and_then(|c| c.get(1))
+        .map(|m| m.as_str().to_string())
+        .unwrap_or_default();
+    let synopsis = Regex::new(r#"property="og:description" content="([^"]+)""#)
+        .ok()
+        .and_then(|r| r.captures(&html))
+        .and_then(|c| c.get(1))
+        .map(|m| html_unescape_basic(m.as_str().trim()))
+        .unwrap_or_default();
+    let seasons: Value = Regex::new(r#"<script[^>]*id="season-data"[^>]*>([\s\S]*?)</script>"#)
+        .ok()
+        .and_then(|r| r.captures(&html))
+        .and_then(|c| c.get(1))
+        .and_then(|m| serde_json::from_str::<Value>(m.as_str().trim()).ok())
+        .unwrap_or_else(|| json!({}));
+    ok_cached_json(json!({ "slug": clean, "title": title, "poster": poster, "synopsis": synopsis, "seasons": seasons }), hit, 300)
+}
+
+async fn api_nd_episode(State(state): State<Arc<AppState>>, Path(slug): Path<String>) -> Response {
+    let clean = slug.trim_matches('/');
+    let url = format!("{ND_BASE}/{}", pct_encode(clean));
+    let (html, hit) = match fetch_html_cached(&state, &url, &format!("{ND_BASE}/"), LIST_TTL).await {
+        Ok(x) => x,
+        Err((s, m)) => return json_error(s, m),
+    };
+    ok_cached_json(json!({ "slug": clean, "servers": parse_videonode_servers(&html) }), hit, 180)
 }
 
 async fn api_lk21_detail(
@@ -1420,6 +1506,10 @@ pub fn build_router() -> Router {
         .route("/api/donghua/search", get(api_donghua_search))
         .route("/api/donghua/episode/{slug}", get(api_donghua_episode))
         .route("/api/film/lk21", get(api_lk21_list))
+        .route("/api/film/lk21/comments", get(api_lk21_comments))
+        .route("/api/series/nd", get(api_nd_list))
+        .route("/api/series/nd/detail/{slug}", get(api_nd_detail))
+        .route("/api/series/nd/episode/{slug}", get(api_nd_episode))
         .route("/api/film/lk21/detail/{slug}", get(api_lk21_detail))
         .route("/api/drama/home", get(api_drama_home))
         .route("/api/drama/search", get(api_drama_search))
