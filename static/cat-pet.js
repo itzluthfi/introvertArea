@@ -40,19 +40,26 @@
       this.stateUntil = 0;
       this.scrollDir = 0;
       this.raf = null;
+      this._rect = null;
+      this._scrollPauseUntil = 0;
 
+      this._updateRect = () => {
+        const r = this.canvas.getBoundingClientRect();
+        if (r.width) this._rect = { cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
+      };
       this._onMove = (e) => {
         if (this.paused) return;
-        const r = this.canvas.getBoundingClientRect();
-        if (!r.width) return;
-        const cx = r.left + r.width / 2;
-        const cy = r.top + r.height / 2;
-        const dx = (e.clientX - cx) / 140;
-        const dy = (e.clientY - cy) / 140;
+        if (!this._rect) this._updateRect();
+        if (!this._rect) return;
+        const dx = (e.clientX - this._rect.cx) / 140;
+        const dy = (e.clientY - this._rect.cy) / 140;
         this.targetX = Math.max(-1, Math.min(1, dx));
         this.targetY = Math.max(-1, Math.min(1, dy));
         if (this.state === "sleep") this.wake("idle");
         this.lastActive = performance.now();
+      };
+      this._onScroll = () => {
+        this._scrollPauseUntil = performance.now() + 140;
       };
       this._onEnter = () => {
         this.lastActive = performance.now();
@@ -69,6 +76,8 @@
       };
 
       window.addEventListener("pointermove", this._onMove, { passive: true });
+      window.addEventListener("resize", this._updateRect, { passive: true });
+      window.addEventListener("scroll", this._onScroll, { passive: true });
       canvas.addEventListener("pointerenter", this._onEnter);
       canvas.addEventListener("click", this._onClick);
       this.start();
@@ -124,12 +133,14 @@
           if (!this.paused) this.raf = requestAnimationFrame(tick);
           return;
         }
-        const dt = Math.min(0.05, Math.max(0.001, (now - this.lastFrame) / 1000));
-        // Sleep throttle (~10fps)
-        if (this.state === "sleep" && dt < 0.095) {
+        const rawDt = (now - this.lastFrame) / 1000;
+        // Pause drawing briefly during active scroll so 100% frame budget goes to scrolling; cap at 20fps (10fps sleep)
+        const minInterval = this.state === "sleep" ? 0.12 : 0.048;
+        if (now < this._scrollPauseUntil || rawDt < minInterval) {
           this.raf = requestAnimationFrame(tick);
           return;
         }
+        const dt = Math.min(0.08, Math.max(0.001, rawDt));
         this.lastFrame = now;
         this.update(dt, now);
         this.draw();
@@ -142,6 +153,8 @@
       this.paused = true;
       if (this.raf) cancelAnimationFrame(this.raf);
       window.removeEventListener("pointermove", this._onMove);
+      window.removeEventListener("resize", this._updateRect);
+      window.removeEventListener("scroll", this._onScroll);
       this.canvas.removeEventListener("pointerenter", this._onEnter);
       this.canvas.removeEventListener("click", this._onClick);
     }
