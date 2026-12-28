@@ -26,7 +26,223 @@ const SHINIGAMI_BASE: &str = "https://api.shinigami.io";
 const SHINIGAMI_ORIGIN: &str = "https://s2.shinigami.mx";
 const SHINIGAMI_REFERER: &str = "https://s2.shinigami.mx/";
 const LK21_BASE: &str = "https://tv14.lk21official.cc";
-const DRAMABOX_BASE: &str = "http://127.0.0.1:3095";
+const DRAMABOX_BASE: &str = "https://www.dramaboxdb.com";
+const DRAMABOX_UA: &str = "okhttp/4.10.0";
+
+async fn dramabox_build_id(state: &AppState) -> Result<String, (StatusCode, String)> {
+    let url = format!("{DRAMABOX_BASE}/in/");
+    let (html, _) = fetch_html_cached(state, &url, &format!("{DRAMABOX_BASE}/"), Duration::from_secs(1800)).await?;
+    let re = Regex::new(r#"_next/static/([^/"']+)/_buildManifest\.js"#)
+        .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?;
+    re.captures(&html)
+        .and_then(|c| c.get(1))
+        .map(|m| m.as_str().to_string())
+        .ok_or_else(|| (StatusCode::BAD_GATEWAY, "dramabox buildId not found".to_string()))
+}
+
+async fn dramabox_next_props(
+    state: &AppState,
+    segments: &[&str],
+    query: &str,
+    ttl: Duration,
+) -> Result<(Value, bool), (StatusCode, String)> {
+    let build_id = dramabox_build_id(state).await?;
+    let suffix = if segments.is_empty() {
+        String::new()
+    } else {
+        format!("/{}", segments.join("/"))
+    };
+    let mut path = format!("/_next/data/{build_id}/in{suffix}.json");
+    if !query.is_empty() {
+        path.push('?');
+        path.push_str(query);
+    }
+
+    for _ in 0..3 {
+        let url = format!("{DRAMABOX_BASE}{path}");
+        let (json, cached) = fetch_json_cached(state, &url, false, ttl).await?;
+        let props = json.get("pageProps").cloned().unwrap_or_else(|| json!({}));
+        if let Some(redir) = props.get("__N_REDIRECT").and_then(|v| v.as_str()) {
+            let re = Regex::new(r"^/(?:en|in|th|vi|id|ja|ko|es|pt|fr|de|tr|pl|ar|tl)/?").ok();
+            let stripped = re
+                .as_ref()
+                .map(|r| r.replace(redir, "/").into_owned())
+                .unwrap_or_else(|| redir.to_string());
+            let clean = stripped.trim_matches('/');
+            path = if clean.is_empty() {
+                format!("/_next/data/{build_id}/in.json")
+            } else {
+                format!("/_next/data/{build_id}/in/{clean}.json")
+            };
+            continue;
+        }
+        return Ok((props, cached));
+    }
+    Err((StatusCode::BAD_GATEWAY, "dramabox redirect loop".to_string()))
+}
+
+fn normalize_dramabox_book(item: &Value) -> Value {
+    let book_id = item.get("bookId").cloned().unwrap_or(Value::Null);
+    let cover = item.get("cover").or_else(|| item.get("coverWap")).cloned().unwrap_or(Value::Null);
+    let cover_wap = item.get("coverWap").or_else(|| item.get("cover")).cloned().unwrap_or(Value::Null);
+    let play_count = item
+        .get("viewCount")
+        .or_else(|| item.get("clickNum"))
+        .or_else(|| item.get("followCount"))
+        .cloned()
+        .unwrap_or(Value::Null);
+    json!({
+        "id": book_id,
+        "bookId": book_id,
+        "bookName": item.get("bookName").cloned().unwrap_or(Value::Null),
+        "cover": cover,
+        "coverWap": cover_wap,
+        "introduction": item.get("introduction").cloned().unwrap_or(Value::Null),
+        "chapterCount": item.get("chapterCount").cloned().unwrap_or(Value::Null),
+        "playCount": play_count,
+        "status": if item.get("status").and_then(|s| s.as_i64()) == Some(1) { "completed" } else { "ongoing" },
+        "ratings": item.get("ratings").cloned().unwrap_or(Value::Null),
+        "author": item.get("author").cloned().unwrap_or(Value::Null)
+    })
+}
+
+async fn api_drama_home(State(state): State<Arc<AppState>>) -> Response {
+    match dramabox_next_props(&state, &[], "", LIST_TTL).await {
+        Ok((pp, hit)) => {
+            let big: Vec<Value> = pp
+                .get("bigList")
+                .and_then(|v| v.as_array())
+                .map(|arr| arr.iter().map(normalize_dramabox_book).collect())
+                .unwrap_or_default();
+            let small: Vec<Value> = pp
+                .get("smallData")
+                .and_then(|v| v.as_array())
+                .map(|arr| {
+                    arr.iter()
+                        .map(|s| {
+                            let items: Vec<Value> = s
+                                .get("items")
+                                .and_then(|i| i.as_array())
+                                .map(|a| a.iter().map(normalize_dramabox_book).collect())
+                                .unwrap_or_default();
+                            json!({
+                                "id": s.get("id").cloned().unwrap_or(Value::Null),
+                                "name": s.get("name").cloned().unwrap_or(Value::Null),
+                                "style": s.get("style").cloned().unwrap_or(Value::Null),
+                                "items": items
+                            })
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
+            ok_cached_json(json!({ "success": true, "data": { "bigList": big, "smallData": small } }), hit, 180)
+        }
+        Err((s, m)) => json_error(s, m),
+    }
+}
+
+async fn api_drama_search(
+    State(state): State<Arc<AppState>>,
+    Query(q): Query<SankaSearchQuery>,
+) -> Response {
+    let kw = q.q.trim();
+    if kw.is_empty() {
+        return ok_cached_json(json!({ "success": true, "data": { "books": [] } }), true, 60);
+    }
+    let query = format!("searchValue={}", pct_encode(kw));
+    match dramabox_next_props(&state, &["search"], &query, LIST_TTL).await {
+        Ok((pp, hit)) => {
+            let books: Vec<Value> = pp
+                .get("bookList")
+                .and_then(|v| v.as_array())
+                .map(|arr| arr.iter().map(normalize_dramabox_book).collect())
+                .unwrap_or_default();
+            ok_cached_json(json!({ "success": true, "data": { "books": books } }), hit, 120)
+        }
+        Err((s, m)) => json_error(s, m),
+    }
+}
+
+async fn fetch_dramabox_info(state: &AppState, id: &str) -> Result<(Value, bool), (StatusCode, String)> {
+    let (pp, hit) = dramabox_next_props(state, &["movie", id], "", DETAIL_TTL).await?;
+    let Some(book_info) = pp.get("bookInfo") else {
+        return Err((StatusCode::NOT_FOUND, "Drama not found".to_string()));
+    };
+    let chapters: Vec<Value> = pp
+        .get("chapterList")
+        .and_then(|v| v.as_array())
+        .map(|arr| {
+            arr.iter()
+                .map(|c| {
+                    let unlock = c.get("unlock").and_then(|v| v.as_bool()).unwrap_or(false);
+                    json!({
+                        "id": c.get("id").cloned().unwrap_or(Value::Null),
+                        "chapterId": c.get("id").map(|v| v.to_string().trim_matches('"').to_string()).unwrap_or_default(),
+                        "index": c.get("index").cloned().unwrap_or(Value::Null),
+                        "indexStr": c.get("indexStr").cloned().unwrap_or(Value::Null),
+                        "name": c.get("name").cloned().unwrap_or(Value::Null),
+                        "chapterName": c.get("name").cloned().unwrap_or(Value::Null),
+                        "unlock": unlock,
+                        "isLocked": !unlock,
+                        "duration": c.get("duration").cloned().unwrap_or(Value::Null),
+                        "cover": c.get("cover").cloned().unwrap_or(Value::Null),
+                        "mp4": c.get("mp4").cloned().unwrap_or(Value::Null),
+                        "m3u8Url": c.get("m3u8Url").cloned().unwrap_or(Value::Null)
+                    })
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    Ok((json!({ "book": normalize_dramabox_book(book_info), "info": normalize_dramabox_book(book_info), "chapters": chapters }), hit))
+}
+
+async fn api_drama_info(
+    State(state): State<Arc<AppState>>,
+    Path(id): Path<String>,
+) -> Response {
+    match fetch_dramabox_info(&state, &pct_encode(&id)).await {
+        Ok((data, hit)) => ok_cached_json(json!({ "success": true, "data": data }), hit, 300),
+        Err((s, m)) => json_error(s, m),
+    }
+}
+
+async fn api_drama_stream(
+    State(state): State<Arc<AppState>>,
+    Path((id, ep)): Path<(String, u32)>,
+) -> Response {
+    match fetch_dramabox_info(&state, &pct_encode(&id)).await {
+        Ok((data, hit)) => {
+            let ep_str = ep.to_string();
+            let ch = data
+                .get("chapters")
+                .and_then(|v| v.as_array())
+                .and_then(|arr| {
+                    arr.iter().find(|c| {
+                        c.get("index").and_then(|i| i.as_u64()) == Some(ep as u64)
+                            || c.get("chapterId").and_then(|s| s.as_str()) == Some(ep_str.as_str())
+                    })
+                })
+                .cloned();
+            match ch {
+                Some(chapter) => ok_cached_json(
+                    json!({
+                        "success": true,
+                        "data": {
+                            "chapter": chapter,
+                            "mp4": chapter.get("mp4").cloned().unwrap_or(Value::Null),
+                            "m3u8Url": chapter.get("m3u8Url").cloned().unwrap_or(Value::Null),
+                            "unlock": chapter.get("unlock").cloned().unwrap_or(Value::Bool(false))
+                        }
+                    }),
+                    hit,
+                    120,
+                ),
+                None => json_error(StatusCode::NOT_FOUND, format!("Episode {ep} not found")),
+            }
+        }
+        Err((s, m)) => json_error(s, m),
+    }
+}
 const DEFAULT_UA: &str =
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36";
 
@@ -188,7 +404,7 @@ async fn fetch_json_cached(
     let mut req = state
         .http
         .get(url)
-        .header(header::USER_AGENT, DEFAULT_UA)
+        .header(header::USER_AGENT, if url.contains("dramaboxdb.com") { DRAMABOX_UA } else { DEFAULT_UA })
         .header(header::ACCEPT, "application/json");
     if shinigami {
         req = req
@@ -347,7 +563,7 @@ async fn fetch_html_cached(
     let resp = state
         .http
         .get(url)
-        .header(header::USER_AGENT, DEFAULT_UA)
+        .header(header::USER_AGENT, if url.contains("dramaboxdb.com") { DRAMABOX_UA } else { DEFAULT_UA })
         .header(header::REFERER, referer)
         .send()
         .await
@@ -518,51 +734,6 @@ async fn api_lk21_detail(
         hit,
         300,
     )
-}
-
-async fn api_drama_home(State(state): State<Arc<AppState>>) -> Response {
-    let base = std::env::var("DRAMABOX_BASE_URL").unwrap_or_else(|_| DRAMABOX_BASE.to_string());
-    let url = format!("{}/home", base.trim_end_matches('/'));
-    match fetch_json_cached(&state, &url, false, LIST_TTL).await {
-        Ok((v, hit)) => ok_cached_json(v, hit, 180),
-        Err((s, m)) => json_error(s, m),
-    }
-}
-
-async fn api_drama_search(
-    State(state): State<Arc<AppState>>,
-    Query(q): Query<SankaSearchQuery>,
-) -> Response {
-    let base = std::env::var("DRAMABOX_BASE_URL").unwrap_or_else(|_| DRAMABOX_BASE.to_string());
-    let url = format!("{}/search?q={}", base.trim_end_matches('/'), pct_encode(q.q.trim()));
-    match fetch_json_cached(&state, &url, false, LIST_TTL).await {
-        Ok((v, hit)) => ok_cached_json(v, hit, 120),
-        Err((s, m)) => json_error(s, m),
-    }
-}
-
-async fn api_drama_info(
-    State(state): State<Arc<AppState>>,
-    Path(id): Path<String>,
-) -> Response {
-    let base = std::env::var("DRAMABOX_BASE_URL").unwrap_or_else(|_| DRAMABOX_BASE.to_string());
-    let url = format!("{}/info/{}", base.trim_end_matches('/'), pct_encode(&id));
-    match fetch_json_cached(&state, &url, false, DETAIL_TTL).await {
-        Ok((v, hit)) => ok_cached_json(v, hit, 300),
-        Err((s, m)) => json_error(s, m),
-    }
-}
-
-async fn api_drama_stream(
-    State(state): State<Arc<AppState>>,
-    Path((id, ep)): Path<(String, u32)>,
-) -> Response {
-    let base = std::env::var("DRAMABOX_BASE_URL").unwrap_or_else(|_| DRAMABOX_BASE.to_string());
-    let url = format!("{}/stream/{}/{ep}", base.trim_end_matches('/'), pct_encode(&id));
-    match fetch_json_cached(&state, &url, false, LIST_TTL).await {
-        Ok((v, hit)) => ok_cached_json(v, hit, 120),
-        Err((s, m)) => json_error(s, m),
-    }
 }
 
 async fn api_otakudesu(State(state): State<Arc<AppState>>) -> Response {

@@ -1403,7 +1403,7 @@
       if (Array.isArray(d)) pushList(d);
       pushList(d.bigList);
       (Array.isArray(d.smallData) ? d.smallData : []).forEach((sec) => pushList(sec.items));
-      pushList(d.searchList || d.list || d.records);
+      pushList(d.books || d.searchList || d.list || d.records);
       return collected;
     }
 
@@ -2311,7 +2311,7 @@
       try {
         const res = await getJson(`/api/drama/info/${encodeURIComponent(id)}`);
         const d = res?.data || {};
-        const book = d.book || d;
+        const book = d.book || d.info || d;
         const chs = Array.isArray(d.chapters) ? d.chapters : (Array.isArray(d.chapterList) ? d.chapterList : []);
         const title = book.bookName || book.title || id;
         const poster = book.coverWap || book.cover || "";
