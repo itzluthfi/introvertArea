@@ -6,16 +6,15 @@
   <title>Introvert Notch</title>
   <style>
     :root {
-      --bg: rgba(11, 11, 16, 0.92);
-      --border: rgba(255, 255, 255, 0.16);
+      --bg: rgba(12, 12, 16, 0.96);
+      --border: rgba(255, 255, 255, 0.18);
       --text: #fafafa;
       --muted: #a1a1aa;
-      --accent: #fafafa;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
     html, body {
       width: 100%; height: 100%;
-      background: transparent;
+      background: transparent !important;
       overflow: hidden;
       font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
       color: var(--text);
@@ -30,16 +29,16 @@
     .pill {
       width: 100%; height: 100%;
       border-radius: 22px;
-      background: rgba(12, 12, 16, 0.96);
+      background: var(--bg);
       border: 1px solid var(--border);
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.48);
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: hidden;
       transition: border-color 0.16s ease;
     }
-    .pill:hover { border-color: rgba(255, 255, 255, 0.28); }
+    .pill:hover { border-color: rgba(255, 255, 255, 0.3); }
     .collapsed-view {
       display: flex;
       flex-direction: column;
@@ -59,10 +58,10 @@
     .expanded-view {
       display: none;
       width: 100%; height: 100%;
-      padding: 12px 14px;
+      padding: 10px 13px;
       flex-direction: column;
       justify-content: space-between;
-      gap: 8px;
+      gap: 7px;
     }
     body.expanded .collapsed-view { display: none; }
     body.expanded .expanded-view { display: flex; }
@@ -71,59 +70,111 @@
       display: flex;
       align-items: center;
       gap: 10px;
+      min-width: 0;
     }
-    .meta {
-      flex: 1; min-width: 0;
-      display: flex; flex-direction: column; gap: 2px;
+    .cat-box {
+      width: 54px; height: 54px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
     }
-    .meta-kicker {
-      font-size: 10px;
+    .info { flex: 1; min-width: 0; }
+    .kicker {
+      font-size: 9.5px;
       text-transform: uppercase;
       letter-spacing: 0.08em;
       color: var(--muted);
-      display: flex; align-items: center; gap: 6px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
     }
-    .meta-title {
-      font-size: 13px; font-weight: 700;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    .weather-tag {
+      padding: 1px 6px;
+      border-radius: 99px;
+      background: rgba(255,255,255,0.08);
+      color: #e4e4e7;
+      font-size: 9.5px;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+    .title {
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
       cursor: pointer;
     }
-    .meta-title:hover { text-decoration: underline; }
-    .weather-tag {
-      font-size: 10.5px; color: #d4d4d8;
-      padding: 2px 7px; border-radius: 99px;
-      background: rgba(255,255,255,0.08);
-      white-space: nowrap;
+    .title:hover { text-decoration: underline; }
+    .top-btns { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .open-btn {
+      padding: 5px 10px;
+      border-radius: 99px;
+      border: 0;
+      background: #fafafa;
+      color: #09090b;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
     }
+    .open-btn:hover { background: #e4e4e7; }
+    .mini-btn {
+      padding: 5px 8px;
+      border-radius: 99px;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(255,255,255,0.06);
+      color: #e4e4e7;
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .mini-btn:hover { background: rgba(255,255,255,0.14); color: #fff; }
+    .search-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .n-input {
+      flex: 1;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 9px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.05);
+      color: #fafafa;
+      font: inherit;
+      font-size: 11.5px;
+      outline: none;
+      user-select: text;
+    }
+    .n-input:focus { border-color: rgba(255,255,255,0.34); background: rgba(255,255,255,0.09); }
+    .n-input::placeholder { color: #71717a; }
     .quick-row {
       display: flex;
-      gap: 5px;
-      flex-wrap: nowrap;
+      align-items: center;
+      gap: 4px;
       overflow-x: auto;
       scrollbar-width: none;
     }
     .quick-row::-webkit-scrollbar { display: none; }
     .q-btn {
-      flex-shrink: 0;
-      height: 25px;
-      padding: 0 8.5px;
+      padding: 4px 8px;
       border-radius: 99px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      background: rgba(255, 255, 255, 0.05);
-      color: #e4e4e7;
-      font: inherit; font-size: 10.5px; font-weight: 600;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.04);
+      color: #d4d4d8;
+      font-size: 10.5px;
+      font-weight: 600;
       cursor: pointer;
-      transition: background 0.15s ease, transform 0.12s ease;
+      white-space: nowrap;
     }
-    .q-btn:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
-    .q-btn:active { transform: scale(0.95); }
-    .q-btn.primary { background: #fafafa; color: #09090b; border-color: transparent; }
-    .q-btn.primary:hover { background: #e4e4e7; }
-    .cat-fallback {
-      width: 30px; height: 30px;
-      border-radius: 9px;
-      background: #0c0c10;
-      border: 1px solid rgba(255,255,255,0.24);
+    .q-btn:hover { background: rgba(255,255,255,0.14); color: #fff; border-color: rgba(255,255,255,0.28); }
+    .static-cat {
+      width: 28px; height: 28px;
       display: grid; place-items: center;
     }
   </style>
@@ -131,13 +182,13 @@
 <body>
   <div class="shell" id="shell">
     <div class="pill" id="pill">
-      <div class="collapsed-view" id="collapsedView" title="Introvert Area">
+      <div class="collapsed-view" id="collapsedView" title="Introvert Area Assistant">
         <canvas id="catMini"></canvas>
-        <div class="cat-fallback" id="catMiniStatic" style="display:none;">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
+        <div class="static-cat" id="catMiniStatic" style="display:none;">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none">
             <path d="M5.8 13V6.8l4.1 2.8a6.7 6.7 0 0 1 4.2 0l4.1-2.8V13c0 3.3-2.7 5.8-6.2 5.8S5.8 16.3 5.8 13Z" fill="#fafafa"/>
-            <ellipse cx="9.6" cy="13.2" rx="1" ry="1.45" fill="#0c0c10"/>
-            <ellipse cx="14.4" cy="13.2" rx="1" ry="1.45" fill="#0c0c10"/>
+            <ellipse cx="9.6" cy="13.2" rx="1" ry="1.4" fill="#0c0c10"/>
+            <ellipse cx="14.4" cy="13.2" rx="1" ry="1.4" fill="#0c0c10"/>
           </svg>
         </div>
         <span class="dot-badge" id="alertDot"></span>
@@ -145,16 +196,23 @@
 
       <div class="expanded-view" id="expandedView">
         <div class="top-row">
-          <canvas id="catBig" style="flex-shrink:0;cursor:pointer;"></canvas>
-          <div class="meta">
-            <div class="meta-kicker">
-              <span id="kickerTxt">Introvert Area</span>
+          <div class="cat-box" id="catBigBox" title="Klik untuk elus kucing"><canvas id="catBig"></canvas></div>
+          <div class="info">
+            <div class="kicker">
+              <span id="kickerTxt">Introvert Assistant</span>
               <span class="weather-tag" id="weatherTag" style="display:none;"></span>
             </div>
-            <div class="meta-title" id="resumeTitle">Buka Introvert Area</div>
+            <div class="title" id="resumeTitle" title="Klik untuk lanjutkan">Siap menemani nonton &amp; baca</div>
           </div>
-          <button class="q-btn primary" id="openFullBtn" type="button">Buka</button>
+          <div class="top-btns">
+            <button class="mini-btn" id="toggleMainBtn" type="button" title="Tampilkan / Sembunyikan jendela utama">Show/Hide</button>
+            <button class="open-btn" id="openFullBtn" type="button">Buka</button>
+          </div>
         </div>
+        <form class="search-row" id="notchSearchForm">
+          <input class="n-input" id="notchSearchInput" type="search" placeholder="Cari cepat di 9 sumber..." autocomplete="off" />
+          <button class="mini-btn" type="submit">Cari</button>
+        </form>
         <div class="quick-row">
           <button class="q-btn" data-route="#/anime">Anime</button>
           <button class="q-btn" data-route="#/manhwa">Komik</button>
@@ -162,6 +220,7 @@
           <button class="q-btn" data-route="#/movies">Film</button>
           <button class="q-btn" data-route="#/series">Series</button>
           <button class="q-btn" data-route="#/drama">Drama</button>
+          <button class="q-btn" data-route="#/history">History</button>
         </div>
       </div>
     </div>
@@ -178,6 +237,7 @@
     let isExpanded = false;
     let collapseTimer = null;
     let resumeRoute = "#/all";
+    const searchInput = document.getElementById("notchSearchInput");
 
     const readPrefs = () => {
       try { return JSON.parse(localStorage.getItem("introvert_prefs_v2") || "{}"); } catch { return {}; }
@@ -191,7 +251,7 @@
 
     const prefs0 = readPrefs();
     const catMini = new IntrovertCat(document.getElementById("catMini"), { size: 38, variant: prefs0.petVariant || "obsidian", soundBubble: false });
-    const catBig = new IntrovertCat(document.getElementById("catBig"), { size: 58, variant: prefs0.petVariant || "obsidian", soundBubble: true });
+    const catBig = new IntrovertCat(document.getElementById("catBig"), { size: 54, variant: prefs0.petVariant || "obsidian", soundBubble: true });
     catBig.draw();
 
     function routeForItem(it) {
@@ -207,6 +267,14 @@
       if (s === "Dailymotion") return `#/detail/dm/${encodeURIComponent(it.id)}`;
       if (s === "NovelRingan") return `#/detail/novel/${encodeURIComponent(it.id)}`;
       return "#/all";
+    }
+
+    function greetWord() {
+      const h = new Date().getHours();
+      if (h >= 5 && h < 11) return "pagi~";
+      if (h >= 11 && h < 15) return "siang~";
+      if (h >= 15 && h < 19) return "sore~";
+      return "begadang?";
     }
 
     function syncState() {
@@ -258,26 +326,52 @@
       document.body.classList.add("expanded");
       catBig.setPaused(readPrefs().petEnabled === false);
       catBig.wake("happy");
+      catBig.showBubble(greetWord());
       postAction({ action: "notch_expand" });
     }
-    function scheduleCollapse() {
+    function collapseNow() {
       clearTimeout(collapseTimer);
-      collapseTimer = setTimeout(() => {
-        isExpanded = false;
-        document.body.classList.remove("expanded");
-        catBig.setPaused(true);
-        postAction({ action: "notch_collapse" });
-      }, 900);
+      isExpanded = false;
+      document.body.classList.remove("expanded");
+      catBig.setPaused(true);
+      postAction({ action: "notch_collapse" });
+    }
+    function scheduleCollapse() {
+      if (document.activeElement === searchInput) return;
+      clearTimeout(collapseTimer);
+      collapseTimer = setTimeout(collapseNow, 950);
     }
 
     const shell = document.getElementById("shell");
     shell.addEventListener("pointerenter", expand);
     shell.addEventListener("pointerleave", scheduleCollapse);
+    searchInput.addEventListener("blur", scheduleCollapse);
     document.getElementById("collapsedView").onclick = expand;
-    document.getElementById("openFullBtn").onclick = () => postAction({ action: "open_main" });
-    document.getElementById("resumeTitle").onclick = () => postAction({ action: "open_route", route: resumeRoute });
+
+    document.getElementById("openFullBtn").onclick = () => {
+      postAction({ action: "open_main" });
+      collapseNow();
+    };
+    document.getElementById("toggleMainBtn").onclick = () => {
+      postAction({ action: "toggle_main" });
+    };
+    document.getElementById("resumeTitle").onclick = () => {
+      postAction({ action: "open_route", route: resumeRoute });
+      collapseNow();
+    };
+    document.getElementById("notchSearchForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const q = searchInput.value.trim();
+      if (!q) return;
+      searchInput.value = "";
+      postAction({ action: "open_route", route: `#/search/${encodeURIComponent(q)}` });
+      collapseNow();
+    });
     document.querySelectorAll("[data-route]").forEach((b) => {
-      b.onclick = () => postAction({ action: "open_route", route: b.dataset.route });
+      b.onclick = () => {
+        postAction({ action: "open_route", route: b.dataset.route });
+        collapseNow();
+      };
     });
 
     window.addEventListener("storage", syncState);
