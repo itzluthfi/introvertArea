@@ -221,8 +221,8 @@
       display: inline-block;
     }
 
-    .search-wrap { display: flex; align-items: center; gap: 6px; min-width: 155px; max-width: 210px; flex-shrink: 0; }
-    .mobile-search-btn { display: none; }
+    .search-wrap { display: flex; align-items: center; gap: 6px; min-width: 145px; max-width: 195px; flex-shrink: 0; }
+    .hdr-icon-btn.mobile-search-btn { display: none; }
     .mobile-search-bar {
       display: none;
       margin-top: 8px;
@@ -374,12 +374,12 @@
       height: 100%;
       object-fit: cover;
       object-position: center 22%;
-      opacity: 0.22;
+      opacity: 0.38;
     }
     .hero-scrim {
       position: absolute;
       inset: 0;
-      background: linear-gradient(95deg, rgba(9, 9, 11, 0.95) 8%, rgba(9, 9, 11, 0.72) 55%, rgba(9, 9, 11, 0.3) 100%);
+      background: linear-gradient(95deg, rgba(9, 9, 11, 0.92) 4%, rgba(9, 9, 11, 0.62) 55%, rgba(9, 9, 11, 0.22) 100%);
     }
     .hero-inner {
       position: relative;
@@ -1082,7 +1082,7 @@
       }
       .brand { font-size: 14px; order: 1; margin-right: auto; }
       .search-wrap { display: none; }
-      .mobile-search-btn { display: inline-grid; order: 2; width: 36px; height: 36px; }
+      .hdr-icon-btn.mobile-search-btn { display: inline-grid; order: 2; width: 36px; height: 36px; }
       #notifBtn { order: 3; width: 36px; height: 36px; }
       #prefsBtn { order: 4; width: 36px; height: 36px; }
       .menu-toggle { order: 5; }
@@ -1189,11 +1189,15 @@
       .badge { max-width: calc(100% - 42px); }
       .badge-type .type-text { display: none; }
 
-      .hero { height: 268px; border-radius: 16px; }
-      .hero-poster { display: none; }
-      .hero-inner { padding: 20px 18px 48px; }
-      .hero-nav { left: 18px; bottom: 12px; }
-      .hero-title { font-size: 20px; }
+      .hero { height: 256px; border-radius: 16px; }
+      .hero-poster { display: block; width: 106px; height: 148px; border-radius: 11px; }
+      .hero-inner { padding: 16px 14px 44px; gap: 12px; }
+      .hero-nav { left: 14px; bottom: 10px; }
+      .hero-meta { margin-bottom: 8px; padding: 3px 8px; font-size: 10.5px; }
+      .hero-title { font-size: 17px; margin-bottom: 8px; }
+      .hero-sub { margin-bottom: 12px; }
+      .hero-actions { gap: 7px; }
+      .hero-actions .btn { height: 34px; padding: 0 11px; font-size: 12px; }
       .grid { grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 10px; }
       .h-strip .card { flex: 0 0 132px; }
       .detail-banner img.detail-cover { width: 112px; }
@@ -1688,6 +1692,10 @@
       Otakudesu: "https://www.google.com/s2/favicons?domain=otakudesu.show&sz=64",
       Samehadaku: "https://www.google.com/s2/favicons?domain=samehadaku.how&sz=64",
       Donghua: "https://www.google.com/s2/favicons?domain=anichin.moe&sz=64",
+      LK21: "https://www.google.com/s2/favicons?domain=tv14.lk21official.cc&sz=64",
+      NontonDrama: "https://www.google.com/s2/favicons?domain=tv1.nontondrama.vip&sz=64",
+      Dailymotion: "https://www.google.com/s2/favicons?domain=dailymotion.com&sz=64",
+      DramaBox: "https://www.google.com/s2/favicons?domain=dramaboxapp.com&sz=64",
       NovelRingan: "https://www.google.com/s2/favicons?domain=novelringan.com&sz=64",
       GitHub: "https://www.google.com/s2/favicons?domain=github.com&sz=64",
     };
@@ -1698,11 +1706,16 @@
     };
     const sourceLogoHtml = (src) => {
       const s = String(src || "");
-      const key = s.includes("Shinigami") || s === "shinigami" ? "Shinigami"
-        : s.includes("Otakudesu") || s === "otakudesu" ? "Otakudesu"
-        : s.includes("Samehadaku") || s === "samehadaku" ? "Samehadaku"
-        : s.includes("Donghua") || s === "donghua" ? "Donghua"
-        : s.includes("NovelRingan") || s === "novelringan" ? "NovelRingan"
+      const sl = s.toLowerCase();
+      const key = sl.includes("shinigami") ? "Shinigami"
+        : sl.includes("otakudesu") ? "Otakudesu"
+        : sl.includes("samehadaku") ? "Samehadaku"
+        : sl.includes("donghua") || sl.includes("anichin") ? "Donghua"
+        : sl.includes("lk21") ? "LK21"
+        : sl.includes("nontondrama") || sl === "nd" ? "NontonDrama"
+        : sl.includes("dailymotion") || sl === "dm" ? "Dailymotion"
+        : sl.includes("dramabox") ? "DramaBox"
+        : sl.includes("novelringan") ? "NovelRingan"
         : s === "GitHub" ? "GitHub" : "";
       return key ? `<img class="src-logo" src="${SOURCE_LOGOS[key]}" alt="" loading="lazy" decoding="async" />` : "";
     };
@@ -2297,27 +2310,41 @@
         if (state.statusFilter !== "all") activeFilterCount++;
         if (state.genreFilter !== "all") activeFilterCount++;
         filterHtml = `<div class="cat-toolbar">
-          <div class="chip-row">${[["latest","Terbaru"],["bookmark","Populer"],["rating","Rating"]].map(([v,l]) => `<button class="chip ${state.sortFilter === v ? "active" : ""}" data-sort="${v}">${l}</button>`).join("")}</div>
+          <div class="chip-row">
+            ${[["latest","Terbaru"],["bookmark","Populer"],["rating","Rating"]].map(([v,l]) => `<button class="chip ${state.sortFilter === v ? "active" : ""}" data-sort="${v}">${l}</button>`).join("")}
+            <span style="width:1px;height:16px;background:var(--border);flex-shrink:0;"></span>
+            ${[["all","Semua"],["manhwa","Manhwa"],["manga","Manga"],["manhua","Manhua"]].map(([v,l]) => `<button class="chip ${state.formatFilter === v ? "active" : ""}" data-fmt="${v}">${FLAG_ICONS[v] || ""}${l}</button>`).join("")}
+            <span style="width:1px;height:16px;background:var(--border);flex-shrink:0;"></span>
+            ${[["1","Ongoing"],["2","Completed"]].map(([v,l]) => `<button class="chip ${state.statusFilter === v ? "active" : ""}" data-st="${state.statusFilter === v ? "all" : v}">${l}</button>`).join("")}
+          </div>
           ${catSearchBox("Cari di Komik...")}
-          <div class="cat-actions"><button class="btn btn-sm filter-btn" id="openFilterBtn" type="button" aria-label="Filter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>${activeFilterCount ? `<span class="filter-badge">${activeFilterCount}</span>` : ""}</button></div>
+          <div class="cat-actions"><button class="btn btn-sm filter-btn" id="openFilterBtn" type="button" aria-label="Filter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filter${activeFilterCount ? `<span class="filter-badge">${activeFilterCount}</span>` : ""}</button></div>
         </div>`;
       } else if (t === "movies") {
         if (state.lkGenre !== "all") activeFilterCount++;
         if (state.lkCountry !== "all") activeFilterCount++;
         if (state.lkYear !== "all") activeFilterCount++;
         filterHtml = `<div class="cat-toolbar">
-          <div class="chip-row">${[["latest","Terbaru"],["populer","Populer"],["rating","Rating"],["most-commented","Komen"],["release","Upload"]].map(([v,l]) => `<button class="chip ${state.lkSort === v ? "active" : ""}" data-lksort="${v}">${l}</button>`).join("")}</div>
+          <div class="chip-row">
+            ${[["latest","Terbaru"],["populer","Populer"],["rating","Rating"],["most-commented","Komen"],["release","Upload"]].map(([v,l]) => `<button class="chip ${state.lkSort === v && state.lkCountry === "all" && state.lkGenre === "all" ? "active" : ""}" data-lksort="${v}">${l}</button>`).join("")}
+            <span style="width:1px;height:16px;background:var(--border);flex-shrink:0;"></span>
+            ${[["south-korea","Korea"],["japan","Jepang"],["china","China"],["indonesia","Indonesia"],["usa","USA"],["thailand","Thailand"],["india","India"]].map(([v,l]) => `<button class="chip ${state.lkCountry === v ? "active" : ""}" data-lkcountry="${state.lkCountry === v ? "all" : v}">${l}</button>`).join("")}
+          </div>
           ${catSearchBox("Cari di Film LK21...")}
-          <div class="cat-actions"><button class="btn btn-sm filter-btn" id="openFilterBtn" type="button" aria-label="Filter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>${activeFilterCount ? `<span class="filter-badge">${activeFilterCount}</span>` : ""}</button></div>
+          <div class="cat-actions"><button class="btn btn-sm filter-btn" id="openFilterBtn" type="button" aria-label="Filter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filter${activeFilterCount ? `<span class="filter-badge">${activeFilterCount}</span>` : ""}</button></div>
         </div>`;
       } else if (t === "series") {
         if (state.ndGenre !== "all") activeFilterCount++;
         if (state.ndCountry !== "all") activeFilterCount++;
         if (state.ndYear !== "all") activeFilterCount++;
         filterHtml = `<div class="cat-toolbar">
-          <div class="chip-row">${[["latest-series","Terbaru"],["ongoing","Ongoing"],["complete","Tamat"],["asian","Asia"],["west","Barat"],["populer","Populer"],["rating","Rating"]].map(([v,l]) => `<button class="chip ${state.ndCat === v ? "active" : ""}" data-ndcat-bar="${v}">${l}</button>`).join("")}</div>
+          <div class="chip-row">
+            ${[["latest-series","Terbaru"],["ongoing","Ongoing"],["complete","Tamat"],["asian","Asia"],["west","Barat"],["populer","Populer"],["rating","Rating"]].map(([v,l]) => `<button class="chip ${state.ndCat === v && state.ndCountry === "all" && state.ndGenre === "all" ? "active" : ""}" data-ndcat-bar="${v}">${l}</button>`).join("")}
+            <span style="width:1px;height:16px;background:var(--border);flex-shrink:0;"></span>
+            ${[["south-korea","Korea"],["japan","Jepang"],["china","China"],["usa","USA"],["thailand","Thailand"],["indonesia","Indonesia"]].map(([v,l]) => `<button class="chip ${state.ndCountry === v ? "active" : ""}" data-ndcountry="${state.ndCountry === v ? "all" : v}">${l}</button>`).join("")}
+          </div>
           ${catSearchBox("Cari di Series...")}
-          <div class="cat-actions"><button class="btn btn-sm filter-btn" id="openFilterBtn" type="button" aria-label="Filter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>${activeFilterCount ? `<span class="filter-badge">${activeFilterCount}</span>` : ""}</button></div>
+          <div class="cat-actions"><button class="btn btn-sm filter-btn" id="openFilterBtn" type="button" aria-label="Filter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filter${activeFilterCount ? `<span class="filter-badge">${activeFilterCount}</span>` : ""}</button></div>
         </div>`;
       } else if (t === "drama") {
         filterHtml = `<div class="cat-toolbar">
@@ -2436,7 +2463,9 @@
       if (qnBtn) qnBtn.onclick = () => go("#/novel");
       appEl.querySelectorAll("[data-nvsort]").forEach((b) => b.onclick = () => { state.catQuery = ""; state.novelSort = b.dataset.nvsort; state.novelGenre = "all"; state.page = 1; renderHomeView(); });
       appEl.querySelectorAll("[data-lksort]").forEach((b) => b.onclick = () => { state.catQuery = ""; state.lkSort = b.dataset.lksort; state.lkGenre = "all"; state.lkCountry = "all"; state.lkYear = "all"; state.page = 1; renderHomeView(); });
+      appEl.querySelectorAll("[data-lkcountry]").forEach((b) => b.onclick = () => { state.catQuery = ""; state.lkCountry = b.dataset.lkcountry; state.lkGenre = "all"; state.lkYear = "all"; state.page = 1; renderHomeView(); });
       appEl.querySelectorAll("[data-ndcat-bar]").forEach((b) => b.onclick = () => { state.catQuery = ""; state.ndCat = b.dataset.ndcatBar; state.ndGenre = "all"; state.ndCountry = "all"; state.ndYear = "all"; state.page = 1; renderHomeView(); });
+      appEl.querySelectorAll("[data-ndcountry]").forEach((b) => b.onclick = () => { state.catQuery = ""; state.ndCountry = b.dataset.ndcountry; state.ndGenre = "all"; state.ndYear = "all"; state.page = 1; renderHomeView(); });
       appEl.querySelectorAll("[data-drsrc]").forEach((b) => b.onclick = () => { state.dramaSource = b.dataset.drsrc; state.page = 1; renderHomeView(); });
       const csForm = document.getElementById("catSearchForm");
       if (csForm) csForm.addEventListener("submit", (e) => {
@@ -4013,7 +4042,7 @@
 
     /* ================ PERSONALIZATION, THEMES, AMBIENCE, WEATHER, CAT PET & BOOKMARK NOTIFICATIONS ================ */
     (() => {
-      const APP_VERSION = "2.3.0";
+      const APP_VERSION = "2.3.1";
       const APP_UPD_KEY = "introvert_app_upd_v1";
       const PREF_KEY = "introvert_prefs_v2";
       const UPD_KEY = "introvert_updates_v1";
