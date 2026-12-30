@@ -2694,8 +2694,15 @@
       shell.innerHTML = loadingHtml("Mengekstrak stream bebas iklan...");
       badgeEl.textContent = "Memuat...";
       const prefs = getPrefs();
-      const safeIframe = (url) =>
-        `<iframe src="${esc(url)}" sandbox="allow-scripts allow-same-origin allow-forms allow-presentation allow-pointer-lock" referrerpolicy="origin" allowfullscreen allow="autoplay; fullscreen; picture-in-picture; encrypted-media"></iframe>`;
+      const safeIframe = (url) => {
+        const isUnrestricted = /abyssplayer\.com|abyss\.to|hydrax|short\.icu/i.test(url)
+          || window.__isDesktopApp
+          || /Android/i.test(navigator.userAgent);
+        const sb = isUnrestricted
+          ? ""
+          : 'sandbox="allow-scripts allow-same-origin allow-forms allow-presentation allow-pointer-lock"';
+        return `<iframe src="${esc(url)}" ${sb} referrerpolicy="origin" allowfullscreen allow="autoplay; fullscreen; picture-in-picture; encrypted-media"></iframe>`;
+      };
       const bindVideo = (v) => {
         v.playbackRate = Number(prefs.speed || 1);
         const savedSec = getPos(posKey);
@@ -4046,7 +4053,7 @@
 
     /* ================ PERSONALIZATION, THEMES, AMBIENCE, WEATHER, CAT PET & BOOKMARK NOTIFICATIONS ================ */
     (() => {
-      const APP_VERSION = "2.3.1";
+      const APP_VERSION = "2.3.2";
       const APP_UPD_KEY = "introvert_app_upd_v1";
       const PREF_KEY = "introvert_prefs_v2";
       const UPD_KEY = "introvert_updates_v1";
@@ -4528,7 +4535,10 @@
       if (dn) dn.onclick = () => { toggleDrawer(false); openNotifSheet(); };
 
       fetch("/api/desktop/status").then((r) => r.json()).then((d) => {
-        if (d && typeof d.is_desktop === "boolean") desktopInfo = d;
+        if (d && typeof d.is_desktop === "boolean") {
+          desktopInfo = d;
+          window.__isDesktopApp = d.is_desktop;
+        }
       }).catch(() => {});
 
       applyPrefs();
