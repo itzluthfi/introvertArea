@@ -5,8 +5,8 @@
   <p>
     <a href="https://itzluthfi.github.io/introvertArea/"><strong>Landing Page</strong></a> ·
     <a href="https://github.com/itzluthfi/introvertArea/releases/latest"><strong>Releases</strong></a> ·
-    <a href="https://github.com/itzluthfi/introvertArea/releases/latest/download/Introvert_2.2.1_x64-setup.exe">Windows Setup</a> ·
-    <a href="https://github.com/itzluthfi/introvertArea/releases/latest/download/introvert-android-v2.2.1.apk">Android APK</a>
+    <a href="https://github.com/itzluthfi/introvertArea/releases/latest/download/Introvert_2.3.0_x64-setup.exe">Windows Setup</a> ·
+    <a href="https://github.com/itzluthfi/introvertArea/releases/latest/download/introvert-android-v2.3.0.apk">Android APK</a>
   </p>
   <p>
     <img src="https://img.shields.io/badge/Anime-Otakudesu%20%C2%B7%20Samehadaku-18181b?style=flat-square&labelColor=09090b&color=27272a" alt="Anime" />

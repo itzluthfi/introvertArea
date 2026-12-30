@@ -920,71 +920,10 @@ async fn api_drama_dm_info(
         .pointer("/qualities/auto/0/url")
         .and_then(|v| v.as_str())
         .unwrap_or("");
-    let mut resolved_stream = m3u8.to_string();
-    if !m3u8.is_empty() && m3u8.contains("cdndirector.dailymotion.com") {
-        let mut master_text = String::new();
-        for attempt in 0..3 {
-            if let Ok(mr) = state
-                .http
-                .get(m3u8)
-                .header(header::USER_AGENT, DEFAULT_UA)
-                .header(header::REFERER, "https://www.dailymotion.com/")
-                .send()
-                .await
-            {
-                if mr.status().is_success() {
-                    if let Ok(text) = mr.text().await {
-                        if text.contains("#EXTM3U") {
-                            master_text = text;
-                            break;
-                        }
-                    }
-                }
-            }
-            #[cfg(windows)]
-            {
-                use std::os::windows::process::CommandExt;
-                let url_owned = m3u8.to_string();
-                let ua_hdr = format!("User-Agent: {DEFAULT_UA}");
-                if let Ok(Ok(out)) = tokio::task::spawn_blocking(move || {
-                    std::process::Command::new("curl.exe")
-                        .args([
-                            "-4", "-s", "--max-time", "10",
-                            "-H", &ua_hdr,
-                            "-H", "Referer: https://www.dailymotion.com/",
-                            &url_owned,
-                        ])
-                        .creation_flags(0x08000000)
-                        .output()
-                })
-                .await
-                {
-                    if out.status.success() {
-                        let s = String::from_utf8_lossy(&out.stdout).into_owned();
-                        if s.contains("#EXTM3U") {
-                            master_text = s;
-                            break;
-                        }
-                    }
-                }
-            }
-            if attempt < 2 {
-                tokio::time::sleep(Duration::from_millis(180)).await;
-            }
-        }
-        if let Some(sub) = master_text
-            .lines()
-            .map(|l| l.trim())
-            .find(|l| l.starts_with("http"))
-            .and_then(|l| l.split('#').next())
-        {
-            resolved_stream = sub.to_string();
-        }
-    }
-    let stream_url = if resolved_stream.is_empty() {
+    let stream_url = if m3u8.is_empty() {
         String::new()
     } else {
-        format!("/api/drama/dm/hls?url={}", pct_encode(&resolved_stream))
+        format!("/api/drama/dm/hls?url={}", pct_encode(m3u8))
     };
     let thumb = meta
         .pointer("/thumbnails/720")
@@ -1018,6 +957,69 @@ async fn api_drama_dm_hls(
     let target = q.url.trim().split('#').next().unwrap_or("");
     if !is_allowed_dm_host(target) {
         return json_error(StatusCode::FORBIDDEN, "host not allowed");
+    }
+    // Preserve full master manifest (including separate AUDIO tracks + HD qualities) via IPv4 fallback
+    if target.contains("cdndirector.dailymotion.com") {
+        let mut master_text = String::new();
+        for attempt in 0..4 {
+            if let Ok(mr) = state
+                .http
+                .get(target)
+                .header(header::USER_AGENT, DEFAULT_UA)
+                .header(header::REFERER, "https://www.dailymotion.com/")
+                .send()
+                .await
+            {
+                if mr.status().is_success() {
+                    if let Ok(text) = mr.text().await {
+                        if text.contains("#EXTM3U") {
+                            master_text = text;
+                            break;
+                        }
+                    }
+                }
+            }
+            #[cfg(windows)]
+            {
+                use std::os::windows::process::CommandExt;
+                let url_owned = target.to_string();
+                let ua_hdr = format!("User-Agent: {DEFAULT_UA}");
+                if let Ok(Ok(out)) = tokio::task::spawn_blocking(move || {
+                    std::process::Command::new("curl.exe")
+                        .args([
+                            "-4", "-s", "--max-time", "10",
+                            "-H", &ua_hdr,
+                            "-H", "Referer: https://www.dailymotion.com/",
+                            &url_owned,
+                        ])
+                        .creation_flags(0x08000000)
+                        .output()
+                })
+                .await
+                {
+                    if out.status.success() {
+                        let s = String::from_utf8_lossy(&out.stdout).into_owned();
+                        if s.contains("#EXTM3U") {
+                            master_text = s;
+                            break;
+                        }
+                    }
+                }
+            }
+            if attempt < 3 {
+                tokio::time::sleep(Duration::from_millis(160)).await;
+            }
+        }
+        if !master_text.is_empty() {
+            if let Ok(base_url) = reqwest::Url::parse(target) {
+                let rewritten = rewrite_m3u8_dm(&master_text, &base_url);
+                let mut r = (StatusCode::OK, rewritten).into_response();
+                r.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/vnd.apple.mpegurl"));
+                r.headers_mut().insert(header::ACCESS_CONTROL_ALLOW_ORIGIN, HeaderValue::from_static("*"));
+                r.headers_mut().insert(header::CACHE_CONTROL, HeaderValue::from_static("no-cache"));
+                return r;
+            }
+        }
     }
     let mut req = state
         .http
